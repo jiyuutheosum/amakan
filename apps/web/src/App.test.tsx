@@ -1,10 +1,36 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import App from './App';
+import { useSessionStore } from '@/features/auth/store';
 
 describe('App', () => {
-  it('renders the Amakan shell', () => {
+  beforeEach(() => {
+    useSessionStore.getState().clearSession();
+    localStorage.clear();
+  });
+
+  it('shows the login flow when there is no session', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Amakan' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome to Amakan' })).toBeInTheDocument();
+  });
+
+  it('shows onboarding once authenticated but without a workspace', () => {
+    useSessionStore.getState().setSession({
+      accessToken: 'token-123',
+      user: { id: 'user-1', phone: '+639171234567', name: null },
+      workspace: null,
+    });
+    render(<App />);
+    expect(screen.getByText('Set up your workspace')).toBeInTheDocument();
+  });
+
+  it('shows the app shell once a workspace is set', () => {
+    useSessionStore.getState().setSession({
+      accessToken: 'token-123',
+      user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
+      workspace: { id: 'ws-1', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS', role: 'OWNER' },
+    });
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Ana Crafts' })).toBeInTheDocument();
   });
 });

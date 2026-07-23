@@ -1,8 +1,8 @@
 // Amakan — Prisma schema
-// Phase 1 scope: core Order data model (all 8 categories + shared fields)
-// plus the minimal Workspace/User models needed for FK integrity. Auth
-// fields (OTP, sessions), invite codes, and payment ledger are fleshed out
-// in Phase 2/4 — this file will grow, not get rewritten.
+// Phase 1: core Order data model (all 8 categories + shared fields).
+// Phase 2: staffInviteCode on Workspace, nullable User.name (set during
+// onboarding). OTP challenges and sessions live in Redis, not Postgres —
+// they're ephemeral. Payment ledger comes in Phase 4.
 
 generator client {
   provider = "prisma-client-js"
@@ -75,6 +75,9 @@ model Workspace {
   id              String   @id @default(cuid())
   name            String
   primaryCategory OrderCategory
+  /// One regenerable code shared with staff to join (like a team invite
+  /// link) — regenerating invalidates the old one. Not per-invite/single-use.
+  staffInviteCode String   @unique
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -85,9 +88,11 @@ model Workspace {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  phone     String   @unique
-  name      String
+  id   String  @id @default(cuid())
+  phone String @unique
+  /// Nullable: OTP verification creates the User before a display name is
+  /// known. Set during onboarding (create-workspace or join-workspace).
+  name      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
