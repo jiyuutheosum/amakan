@@ -34,7 +34,15 @@ describe('App', () => {
     useSessionStore.getState().setSession({
       accessToken: 'token-123',
       user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
-      workspace: { id: 'ws-1', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS', role: 'OWNER' },
+      workspace: {
+        id: 'ws-1',
+        name: 'Ana Crafts',
+        primaryCategory: 'CRAFTS_SOUVENIRS',
+        role: 'OWNER',
+        capacityModel: 'MANUAL',
+        dailyCapacity: null,
+        dailyCapacityHours: null,
+      },
     });
     render(<App />);
     expect(screen.getByRole('link', { name: 'Ana Crafts' })).toBeInTheDocument();

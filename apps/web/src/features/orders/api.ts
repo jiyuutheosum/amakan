@@ -22,6 +22,7 @@ export interface OrderListItem {
   totalPrice: string;
   dueDate: string | null;
   notes: string | null;
+  estimatedHours: string | null;
   categoryFields: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -58,6 +59,7 @@ export interface CreateOrderPayload {
   notes?: string;
   downPaymentPolicy?: DownPaymentPolicy;
   downPaymentAmount?: number;
+  estimatedHours?: number;
   categoryFields: Record<string, unknown>;
 }
 

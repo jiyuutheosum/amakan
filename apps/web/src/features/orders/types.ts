@@ -16,6 +16,8 @@ const orderCoreShape = z.object({
   notes: z.string().max(1000).optional(),
   downPaymentPolicy: z.enum(DOWN_PAYMENT_POLICIES).optional(),
   downPaymentAmount: z.coerce.number().min(0).optional(),
+  /** Only meaningful when the workspace's capacityModel is DURATION. */
+  estimatedHours: z.coerce.number().min(0).optional(),
 });
 
 /** Category fields schema is picked per-workspace category — see getOrderFormSchema. */

@@ -24,6 +24,7 @@ export function OrderCreatePage() {
       notes: values.notes || undefined,
       downPaymentPolicy: values.downPaymentPolicy,
       downPaymentAmount: values.downPaymentAmount,
+      estimatedHours: values.estimatedHours,
       categoryFields: values.categoryFields,
     };
     createOrderMutation.mutate(payload, {

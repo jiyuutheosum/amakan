@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { WorkspacesService } from './workspaces.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -89,6 +89,53 @@ describe('WorkspacesService', () => {
       prisma.workspace.update.mockResolvedValue({ staffInviteCode: 'NEWCODE1' });
       const result = await service.regenerateInviteCode('ws-1', 'OWNER');
       expect(result).toEqual({ staffInviteCode: 'NEWCODE1' });
+    });
+  });
+
+  describe('updateCapacitySettings', () => {
+    it('rejects a non-owner', async () => {
+      await expect(
+        service.updateCapacitySettings('user-1', 'ws-1', 'STAFF', { capacityModel: 'MANUAL' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects when there is no workspace on the token', async () => {
+      await expect(
+        service.updateCapacitySettings('user-1', null, 'OWNER', { capacityModel: 'MANUAL' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('requires dailyCapacity for the FIXED model', async () => {
+      await expect(
+        service.updateCapacitySettings('user-1', 'ws-1', 'OWNER', { capacityModel: 'FIXED' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('requires dailyCapacityHours for the DURATION model', async () => {
+      await expect(
+        service.updateCapacitySettings('user-1', 'ws-1', 'OWNER', { capacityModel: 'DURATION' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('clears the unused capacity number when switching models, and reissues the session', async () => {
+      const session = await service.updateCapacitySettings('user-1', 'ws-1', 'OWNER', {
+        capacityModel: 'FIXED',
+        dailyCapacity: 5,
+      });
+      expect(prisma.workspace.update).toHaveBeenCalledWith({
+        where: { id: 'ws-1' },
+        data: { capacityModel: 'FIXED', dailyCapacity: 5, dailyCapacityHours: null },
+      });
+      expect(authService.issueSession).toHaveBeenCalledWith('user-1');
+      expect(session.accessToken).toBe('t');
+    });
+
+    it('allows the MANUAL model with no numbers at all', async () => {
+      await service.updateCapacitySettings('user-1', 'ws-1', 'OWNER', { capacityModel: 'MANUAL' });
+      expect(prisma.workspace.update).toHaveBeenCalledWith({
+        where: { id: 'ws-1' },
+        data: { capacityModel: 'MANUAL', dailyCapacity: null, dailyCapacityHours: null },
+      });
     });
   });
 });

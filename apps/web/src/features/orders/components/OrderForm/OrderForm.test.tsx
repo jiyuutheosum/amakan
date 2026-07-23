@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OrderForm } from './OrderForm';
+import { useSessionStore } from '@/features/auth/store';
 
 describe('OrderForm', () => {
+  beforeEach(() => {
+    useSessionStore.getState().clearSession();
+  });
+
   it('renders crafts-specific fields for CRAFTS_SOUVENIRS', () => {
     render(<OrderForm category="CRAFTS_SOUVENIRS" onSubmit={vi.fn()} isSubmitting={false} />);
     expect(screen.getByLabelText('Item type')).toBeInTheDocument();
@@ -77,5 +82,37 @@ describe('OrderForm', () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Amount')).toBeInTheDocument();
+  });
+
+  it('shows Estimated hours only when the workspace capacity model is DURATION', () => {
+    useSessionStore.setState({
+      workspace: {
+        id: 'ws-1',
+        name: 'Ana Crafts',
+        primaryCategory: 'CRAFTS_SOUVENIRS',
+        role: 'OWNER',
+        capacityModel: 'DURATION',
+        dailyCapacity: null,
+        dailyCapacityHours: 8,
+      },
+    });
+    render(<OrderForm category="CRAFTS_SOUVENIRS" onSubmit={vi.fn()} isSubmitting={false} />);
+    expect(screen.getByLabelText('Estimated hours')).toBeInTheDocument();
+  });
+
+  it('hides Estimated hours for a FIXED-capacity workspace', () => {
+    useSessionStore.setState({
+      workspace: {
+        id: 'ws-1',
+        name: 'Ana Crafts',
+        primaryCategory: 'CRAFTS_SOUVENIRS',
+        role: 'OWNER',
+        capacityModel: 'FIXED',
+        dailyCapacity: 5,
+        dailyCapacityHours: null,
+      },
+    });
+    render(<OrderForm category="CRAFTS_SOUVENIRS" onSubmit={vi.fn()} isSubmitting={false} />);
+    expect(screen.queryByLabelText('Estimated hours')).not.toBeInTheDocument();
   });
 });

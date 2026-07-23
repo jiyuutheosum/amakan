@@ -2,7 +2,15 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, Unauthorize
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { normalizePhPhone } from '@amakan/shared-types';
-import type { AuthSession, AuthTokenPayload, AuthUser, AuthWorkspace, Category, WorkspaceRole } from '@amakan/shared-types';
+import type {
+  AuthSession,
+  AuthTokenPayload,
+  AuthUser,
+  AuthWorkspace,
+  CapacityModel,
+  Category,
+  WorkspaceRole,
+} from '@amakan/shared-types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
 import { SemaphoreService } from './otp/semaphore.service';
@@ -130,13 +138,25 @@ export class AuthService {
 
   private toAuthWorkspace(membership: {
     role: string;
-    workspace: { id: string; name: string; primaryCategory: string };
+    workspace: {
+      id: string;
+      name: string;
+      primaryCategory: string;
+      capacityModel: string;
+      dailyCapacity: number | null;
+      dailyCapacityHours: { toNumber(): number } | null;
+    };
   }): AuthWorkspace {
     return {
       id: membership.workspace.id,
       name: membership.workspace.name,
       primaryCategory: membership.workspace.primaryCategory as Category,
       role: membership.role as WorkspaceRole,
+      capacityModel: membership.workspace.capacityModel as CapacityModel,
+      dailyCapacity: membership.workspace.dailyCapacity,
+      dailyCapacityHours: membership.workspace.dailyCapacityHours
+        ? membership.workspace.dailyCapacityHours.toNumber()
+        : null,
     };
   }
 

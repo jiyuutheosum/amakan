@@ -22,6 +22,7 @@ const baseOrder: api.OrderDetail = {
   totalPrice: '500.00',
   dueDate: null,
   notes: null,
+  estimatedHours: null,
   categoryFields: { itemType: 'resin keychain', quantity: 50, fulfillmentMethod: 'PICKUP' },
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',

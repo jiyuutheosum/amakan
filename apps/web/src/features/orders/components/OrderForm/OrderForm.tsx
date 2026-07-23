@@ -7,6 +7,7 @@ import { CraftsSouvenirsFields } from './CraftsSouvenirsFields';
 import { FoodBakedGoodsFields } from './FoodBakedGoodsFields';
 import { GenericCategoryFields } from './GenericCategoryFields';
 import { Field, inputClass, type CategoryFieldsProps } from './shared';
+import { useSessionStore } from '@/features/auth/store';
 
 interface OrderFormProps {
   category: Category;
@@ -45,6 +46,7 @@ export function OrderForm({
   const downPaymentPolicy = watch('downPaymentPolicy') ?? 'UNSET';
   const downPaymentAmount = watch('downPaymentAmount');
   const CategoryFieldsForm = CATEGORY_FORMS[category] ?? GenericCategoryFields;
+  const capacityModel = useSessionStore((s) => s.workspace?.capacityModel);
 
   return (
     <form className="flex flex-col gap-lg" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -70,6 +72,19 @@ export function OrderForm({
         <Field label="Notes" htmlFor="notes">
           <textarea id="notes" rows={3} className={inputClass} {...register('notes')} />
         </Field>
+
+        {capacityModel === 'DURATION' && (
+          <Field label="Estimated hours" htmlFor="estimatedHours" error={errors.estimatedHours?.message}>
+            <input
+              id="estimatedHours"
+              type="number"
+              min={0}
+              step="0.5"
+              className={inputClass}
+              {...register('estimatedHours')}
+            />
+          </Field>
+        )}
       </section>
 
       <section className="flex flex-col gap-md">

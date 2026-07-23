@@ -42,7 +42,15 @@ describe('OnboardingFlow', () => {
     vi.mocked(api.createWorkspace).mockResolvedValue({
       accessToken: 'token-after-onboarding',
       user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
-      workspace: { id: 'ws-1', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS', role: 'OWNER' },
+      workspace: {
+        id: 'ws-1',
+        name: 'Ana Crafts',
+        primaryCategory: 'CRAFTS_SOUVENIRS',
+        role: 'OWNER',
+        capacityModel: 'MANUAL',
+        dailyCapacity: null,
+        dailyCapacityHours: null,
+      },
     });
     const user = userEvent.setup();
     renderWithClient();

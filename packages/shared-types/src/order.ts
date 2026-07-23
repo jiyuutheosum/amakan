@@ -21,6 +21,8 @@ export interface OrderCore {
   totalPrice: string;
   dueDate: string | null;
   notes: string | null;
+  /** Only meaningful when the workspace's capacityModel is DURATION. */
+  estimatedHours: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -5,6 +5,8 @@
 // they're ephemeral. Phase 3: OrderPhoto (R2-backed) + OrderEditHistory.
 // Phase 4: Payment (Maya Checkout attempts) — not a general finance ledger,
 // just enough to reconcile a checkout session against an order.
+// Phase 5: capacity settings on Workspace, BlockedDate (MANUAL model),
+// Order.estimatedHours (DURATION model).
 
 generator client {
   provider = "prisma-client-js"
@@ -90,6 +92,15 @@ enum PaymentTransactionStatus {
   EXPIRED
 }
 
+/// How a workspace's daily capacity is measured for schedule soft warnings.
+/// FIXED = max order count/day, DURATION = max work-hours/day, MANUAL = owner
+/// blocks specific dates themselves rather than an automatic count.
+enum CapacityModel {
+  FIXED
+  DURATION
+  MANUAL
+}
+
 model Workspace {
   id              String        @id @default(cuid())
   name            String
@@ -100,8 +111,15 @@ model Workspace {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  members WorkspaceMember[]
-  orders  Order[]
+  /// Schedule capacity settings. Only the field matching capacityModel is
+  /// meaningful — MANUAL uses blockedDates instead of either number.
+  capacityModel      CapacityModel @default(MANUAL)
+  dailyCapacity      Int?
+  dailyCapacityHours Decimal?      @db.Decimal(5, 2)
+
+  members      WorkspaceMember[]
+  orders       Order[]
+  blockedDates BlockedDate[]
 
   @@map("workspaces")
 }
@@ -156,6 +174,10 @@ model Order {
   totalPrice Decimal   @db.Decimal(10, 2)
   dueDate    DateTime?
   notes      String?
+
+  /// Only meaningful when the workspace's capacityModel is DURATION —
+  /// how much work-time this order counts against that day's capacity.
+  estimatedHours Decimal? @db.Decimal(5, 2)
 
   /// Category-specific fields (Part J), validated at the API layer per
   /// category rather than modeled as columns — keeps one Order table for
@@ -238,4 +260,18 @@ model OrderEditHistory {
 
   @@index([orderId, createdAt])
   @@map("order_edit_history")
+}
+
+/// A date the owner has manually marked as unavailable for new orders —
+/// the MANUAL capacity model's only mechanism (no automatic order-count math).
+model BlockedDate {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  date        DateTime  @db.Date
+  reason      String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, date])
+  @@map("blocked_dates")
 }

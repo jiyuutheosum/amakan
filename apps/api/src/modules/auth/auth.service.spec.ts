@@ -111,7 +111,14 @@ describe('AuthService', () => {
       prisma.workspaceMember.findFirst.mockResolvedValue({
         workspaceId: 'ws-1',
         role: 'OWNER',
-        workspace: { id: 'ws-1', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS' },
+        workspace: {
+          id: 'ws-1',
+          name: 'Ana Crafts',
+          primaryCategory: 'CRAFTS_SOUVENIRS',
+          capacityModel: 'MANUAL',
+          dailyCapacity: null,
+          dailyCapacityHours: null,
+        },
       });
 
       const session = await service.issueSession('user-1');
@@ -121,6 +128,9 @@ describe('AuthService', () => {
         name: 'Ana Crafts',
         primaryCategory: 'CRAFTS_SOUVENIRS',
         role: 'OWNER',
+        capacityModel: 'MANUAL',
+        dailyCapacity: null,
+        dailyCapacityHours: null,
       });
       expect(jwt.sign).toHaveBeenCalledWith(
         expect.objectContaining({ sub: 'user-1', workspaceId: 'ws-1', role: 'OWNER' }),

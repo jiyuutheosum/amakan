@@ -1,4 +1,4 @@
-import type { Category, WorkspaceRole } from './enums.js';
+import type { Category, CapacityModel, WorkspaceRole } from './enums.js';
 
 /** JWT payload. `workspaceId`/`role` are null until onboarding completes. */
 export interface AuthTokenPayload {
@@ -19,6 +19,9 @@ export interface AuthWorkspace {
   name: string;
   primaryCategory: Category;
   role: WorkspaceRole;
+  capacityModel: CapacityModel;
+  dailyCapacity: number | null;
+  dailyCapacityHours: number | null;
 }
 
 export interface AuthSession {

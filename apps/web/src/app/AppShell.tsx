@@ -13,13 +13,21 @@ export function AppShell() {
         <Link to="/orders" className="font-display text-lg font-semibold text-ink-900">
           {workspace?.name ?? 'Amakan'}
         </Link>
-        <button
-          type="button"
-          onClick={() => logoutMutation.mutate()}
-          className="text-sm font-semibold text-ink-600 hover:text-terracotta-600"
-        >
-          Log out
-        </button>
+        <nav className="flex items-center gap-md">
+          <Link to="/orders" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+            Orders
+          </Link>
+          <Link to="/schedule" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+            Schedule
+          </Link>
+          <button
+            type="button"
+            onClick={() => logoutMutation.mutate()}
+            className="text-sm font-semibold text-ink-600 hover:text-terracotta-600"
+          >
+            Log out
+          </button>
+        </nav>
       </header>
       <Outlet />
     </div>

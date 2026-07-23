@@ -25,7 +25,15 @@ describe('OrderCreatePage', () => {
     vi.resetAllMocks();
     useSessionStore.setState({
       accessToken: 'token-123',
-      workspace: { id: 'ws-1', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS', role: 'OWNER' },
+      workspace: {
+        id: 'ws-1',
+        name: 'Ana Crafts',
+        primaryCategory: 'CRAFTS_SOUVENIRS',
+        role: 'OWNER',
+        capacityModel: 'MANUAL',
+        dailyCapacity: null,
+        dailyCapacityHours: null,
+      },
     });
   });
 
@@ -48,6 +56,7 @@ describe('OrderCreatePage', () => {
       totalPrice: '500',
       dueDate: null,
       notes: null,
+      estimatedHours: null,
       categoryFields: {},
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',

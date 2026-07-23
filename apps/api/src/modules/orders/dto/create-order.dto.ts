@@ -35,6 +35,12 @@ export class CreateOrderDto {
   @Min(0)
   downPaymentAmount?: number;
 
+  /** Only meaningful when the workspace's capacityModel is DURATION. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  estimatedHours?: number;
+
   @IsObject()
   categoryFields!: Record<string, unknown>;
 }

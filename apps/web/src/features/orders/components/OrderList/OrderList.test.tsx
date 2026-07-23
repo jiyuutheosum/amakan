@@ -46,6 +46,7 @@ describe('OrderList', () => {
         totalPrice: '500.00',
         dueDate: null,
         notes: null,
+        estimatedHours: null,
         categoryFields: {},
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',

@@ -3,13 +3,16 @@ import { WorkspacesService } from './workspaces.service';
 
 describe('WorkspacesController', () => {
   let controller: WorkspacesController;
-  let service: jest.Mocked<Pick<WorkspacesService, 'createWorkspace' | 'joinWorkspace' | 'regenerateInviteCode'>>;
+  let service: jest.Mocked<
+    Pick<WorkspacesService, 'createWorkspace' | 'joinWorkspace' | 'regenerateInviteCode' | 'updateCapacitySettings'>
+  >;
 
   beforeEach(() => {
     service = {
       createWorkspace: jest.fn(),
       joinWorkspace: jest.fn(),
       regenerateInviteCode: jest.fn(),
+      updateCapacitySettings: jest.fn(),
     };
     controller = new WorkspacesController(service as unknown as WorkspacesService);
   });
@@ -32,5 +35,12 @@ describe('WorkspacesController', () => {
     const payload = { sub: 'user-1', sid: 's', workspaceId: 'ws-1', role: 'OWNER' as const };
     await controller.regenerateInviteCode(payload);
     expect(service.regenerateInviteCode).toHaveBeenCalledWith('ws-1', 'OWNER');
+  });
+
+  it('updates capacity settings using the token workspace/role', async () => {
+    const payload = { sub: 'user-1', sid: 's', workspaceId: 'ws-1', role: 'OWNER' as const };
+    const dto = { capacityModel: 'FIXED' as const, dailyCapacity: 5 };
+    await controller.updateCapacity(payload, dto);
+    expect(service.updateCapacitySettings).toHaveBeenCalledWith('user-1', 'ws-1', 'OWNER', dto);
   });
 });

@@ -22,6 +22,7 @@ interface OrderRecord {
   totalPrice: { toString(): string };
   dueDate: Date | null;
   notes: string | null;
+  estimatedHours: { toString(): string } | null;
   categoryFields: unknown;
   stage: string;
   productionStatus: string;
@@ -53,6 +54,7 @@ export class OrdersService {
         notes: dto.notes,
         downPaymentPolicy: dto.downPaymentPolicy,
         downPaymentAmount: dto.downPaymentAmount,
+        estimatedHours: dto.estimatedHours,
         categoryFields,
       },
     });
@@ -99,6 +101,7 @@ export class OrdersService {
         totalPrice: dto.totalPrice,
         dueDate: dto.dueDate === undefined ? undefined : dto.dueDate === null ? null : new Date(dto.dueDate),
         notes: dto.notes,
+        estimatedHours: dto.estimatedHours,
         categoryFields,
       },
     });
@@ -194,6 +197,7 @@ export class OrdersService {
       totalPrice: order.totalPrice.toString(),
       dueDate: order.dueDate ? order.dueDate.toISOString() : null,
       notes: order.notes ?? null,
+      estimatedHours: order.estimatedHours ? order.estimatedHours.toString() : null,
       categoryFields: JSON.stringify(order.categoryFields ?? {}),
       stage: order.stage,
       productionStatus: order.productionStatus,

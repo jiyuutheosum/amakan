@@ -1,10 +1,11 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthSession } from '@amakan/shared-types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
 import { JoinWorkspaceDto } from './dto/join-workspace.dto';
+import { UpdateCapacityDto } from './dto/update-capacity.dto';
 
 const INVITE_CODE_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const INVITE_CODE_LENGTH = 8;
@@ -99,6 +100,34 @@ export class WorkspacesService {
       }
     }
     throw new ConflictException('Could not generate a unique invite code. Try again.');
+  }
+
+  async updateCapacitySettings(
+    userId: string,
+    workspaceId: string | null,
+    requestingRole: string | null,
+    dto: UpdateCapacityDto,
+  ): Promise<AuthSession> {
+    if (!workspaceId || requestingRole !== 'OWNER') {
+      throw new ForbiddenException('Only the workspace owner can change capacity settings.');
+    }
+    if (dto.capacityModel === 'FIXED' && !dto.dailyCapacity) {
+      throw new BadRequestException('Set a daily order capacity.');
+    }
+    if (dto.capacityModel === 'DURATION' && !dto.dailyCapacityHours) {
+      throw new BadRequestException('Set daily capacity hours.');
+    }
+
+    await this.prisma.workspace.update({
+      where: { id: workspaceId },
+      data: {
+        capacityModel: dto.capacityModel,
+        dailyCapacity: dto.capacityModel === 'FIXED' ? dto.dailyCapacity : null,
+        dailyCapacityHours: dto.capacityModel === 'DURATION' ? dto.dailyCapacityHours : null,
+      },
+    });
+
+    return this.authService.issueSession(userId);
   }
 
   private async assertNoExistingMembership(userId: string): Promise<void> {

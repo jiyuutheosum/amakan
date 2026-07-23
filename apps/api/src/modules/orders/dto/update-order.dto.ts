@@ -33,4 +33,10 @@ export class UpdateOrderDto {
   @IsOptional()
   @IsObject()
   categoryFields?: Record<string, unknown>;
+
+  /** Only meaningful when the workspace's capacityModel is DURATION. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  estimatedHours?: number | null;
 }
