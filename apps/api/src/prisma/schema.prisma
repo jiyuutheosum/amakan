@@ -1,0 +1,148 @@
+// Amakan — Prisma schema
+// Phase 1 scope: core Order data model (all 8 categories + shared fields)
+// plus the minimal Workspace/User models needed for FK integrity. Auth
+// fields (OTP, sessions), invite codes, and payment ledger are fleshed out
+// in Phase 2/4 — this file will grow, not get rewritten.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// The 8 MTO business categories Amakan targets. CRAFTS_SOUVENIRS and
+/// FOOD_BAKED_GOODS are the Phase 3 beachhead categories (full field depth);
+/// the rest get general-depth forms in Phase 8.
+enum OrderCategory {
+  CRAFTS_SOUVENIRS
+  FOOD_BAKED_GOODS
+  TAILORING_APPAREL
+  FURNITURE_WOODWORKING
+  SIGNAGE_PRINTING
+  REPAIR_CONTRACTING
+  CATERING_EVENTS
+  JEWELRY_ACCESSORIES
+}
+
+/// Top-level pipeline stage. Gates deletability: INQUIRY/NEGOTIATING orders
+/// are staff-deletable one at a time; CONFIRMED and beyond are never
+/// deleted, only moved to FINISHED or CANCELLED.
+enum OrderStage {
+  INQUIRY
+  NEGOTIATING
+  CONFIRMED
+  FINISHED
+  CANCELLED
+}
+
+/// Independent production track. Never collapsed into OrderStage or
+/// PaymentStatus — always shown separately per the product principles.
+enum ProductionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  READY_FOR_PICKUP
+  COMPLETED
+}
+
+/// Independent payment track. Never collapsed into OrderStage or
+/// ProductionStatus.
+enum PaymentStatus {
+  UNPAID
+  DOWNPAYMENT_RECEIVED
+  PARTIALLY_PAID
+  FULLY_PAID
+}
+
+/// Tri-state down payment decision, kept separate from PaymentStatus so the
+/// three states stay visually distinct: UNSET = auto-filled "N/A" default
+/// before the owner has decided, REQUIRED = down payment negotiated,
+/// NOT_REQUIRED = owner explicitly toggled "no down payment".
+enum DownPaymentPolicy {
+  UNSET
+  REQUIRED
+  NOT_REQUIRED
+}
+
+enum WorkspaceRole {
+  OWNER
+  STAFF
+}
+
+model Workspace {
+  id              String   @id @default(cuid())
+  name            String
+  primaryCategory OrderCategory
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  members WorkspaceMember[]
+  orders  Order[]
+
+  @@map("workspaces")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships   WorkspaceMember[]
+  ordersCreated Order[]           @relation("OrderCreatedBy")
+
+  @@map("users")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now())
+
+  @@unique([workspaceId, userId])
+  @@map("workspace_members")
+}
+
+model Order {
+  id          String        @id @default(cuid())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+
+  category OrderCategory
+
+  customerName  String
+  customerPhone String
+
+  // The three independent tracks — always surfaced separately, never merged.
+  stage             OrderStage        @default(INQUIRY)
+  productionStatus  ProductionStatus  @default(NOT_STARTED)
+  paymentStatus     PaymentStatus     @default(UNPAID)
+  downPaymentPolicy DownPaymentPolicy @default(UNSET)
+  downPaymentAmount Decimal?          @db.Decimal(10, 2)
+
+  totalPrice Decimal   @db.Decimal(10, 2)
+  dueDate    DateTime?
+  notes      String?
+
+  /// Category-specific fields (Part J), validated at the API layer per
+  /// category rather than modeled as columns — keeps one Order table for
+  /// all 8 categories instead of 8 near-duplicate tables.
+  categoryFields Json @default("{}")
+
+  createdBy   User   @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workspaceId, stage])
+  @@index([workspaceId, dueDate])
+  @@map("orders")
+}
