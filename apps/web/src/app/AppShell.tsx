@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useSessionStore } from '@/features/auth/store';
 import { useLogout } from '@/features/auth/hooks/useLogout';
+import { PendingChangesIndicator } from '@/features/orders/components/PendingChangesIndicator/PendingChangesIndicator';
 
 /** Persistent header (workspace name, logout) around every authenticated route. */
 export function AppShell() {
@@ -14,6 +15,7 @@ export function AppShell() {
           {workspace?.name ?? 'Amakan'}
         </Link>
         <nav className="flex items-center gap-md">
+          <PendingChangesIndicator />
           <Link to="/orders" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
             Orders
           </Link>

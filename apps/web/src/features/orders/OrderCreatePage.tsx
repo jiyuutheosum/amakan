@@ -28,7 +28,10 @@ export function OrderCreatePage() {
       categoryFields: values.categoryFields,
     };
     createOrderMutation.mutate(payload, {
-      onSuccess: (order) => navigate(`/orders/${order.id}`),
+      // null means it was queued offline (see useCreateOrder) — no id yet, so
+      // there's nothing to navigate to; the pending-changes indicator covers
+      // the "this will sync later" feedback.
+      onSuccess: (order) => navigate(order ? `/orders/${order.id}` : '/orders'),
     });
   }
 
