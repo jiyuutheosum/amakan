@@ -5,6 +5,12 @@ import { getOrderFormSchema, type OrderFormValues } from '../../types';
 import { PaymentToggle } from '../PaymentToggle/PaymentToggle';
 import { CraftsSouvenirsFields } from './CraftsSouvenirsFields';
 import { FoodBakedGoodsFields } from './FoodBakedGoodsFields';
+import { TailoringApparelFields } from './TailoringApparelFields';
+import { FurnitureWoodworkingFields } from './FurnitureWoodworkingFields';
+import { SignagePrintingFields } from './SignagePrintingFields';
+import { RepairContractingFields } from './RepairContractingFields';
+import { CateringEventsFields } from './CateringEventsFields';
+import { JewelryAccessoriesFields } from './JewelryAccessoriesFields';
 import { GenericCategoryFields } from './GenericCategoryFields';
 import { Field, inputClass, type CategoryFieldsProps } from './shared';
 import { useSessionStore } from '@/features/auth/store';
@@ -21,6 +27,12 @@ interface OrderFormProps {
 const CATEGORY_FORMS: Partial<Record<Category, (props: CategoryFieldsProps) => JSX.Element>> = {
   CRAFTS_SOUVENIRS: CraftsSouvenirsFields,
   FOOD_BAKED_GOODS: FoodBakedGoodsFields,
+  TAILORING_APPAREL: TailoringApparelFields,
+  FURNITURE_WOODWORKING: FurnitureWoodworkingFields,
+  SIGNAGE_PRINTING: SignagePrintingFields,
+  REPAIR_CONTRACTING: RepairContractingFields,
+  CATERING_EVENTS: CateringEventsFields,
+  JEWELRY_ACCESSORIES: JewelryAccessoriesFields,
 };
 
 export function OrderForm({

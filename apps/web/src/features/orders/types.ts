@@ -4,6 +4,12 @@ import {
   PH_MOBILE_REGEX,
   craftsSouvenirsFieldsSchema,
   foodBakedGoodsFieldsSchema,
+  tailoringApparelFieldsSchema,
+  furnitureWoodworkingFieldsSchema,
+  signagePrintingFieldsSchema,
+  repairContractingFieldsSchema,
+  cateringEventsFieldsSchema,
+  jewelryAccessoriesFieldsSchema,
   genericCategoryFieldsSchema,
   type Category,
 } from '@amakan/shared-types';
@@ -27,6 +33,18 @@ export function getCategoryFieldsSchema(category: Category) {
       return craftsSouvenirsFieldsSchema;
     case 'FOOD_BAKED_GOODS':
       return foodBakedGoodsFieldsSchema;
+    case 'TAILORING_APPAREL':
+      return tailoringApparelFieldsSchema;
+    case 'FURNITURE_WOODWORKING':
+      return furnitureWoodworkingFieldsSchema;
+    case 'SIGNAGE_PRINTING':
+      return signagePrintingFieldsSchema;
+    case 'REPAIR_CONTRACTING':
+      return repairContractingFieldsSchema;
+    case 'CATERING_EVENTS':
+      return cateringEventsFieldsSchema;
+    case 'JEWELRY_ACCESSORIES':
+      return jewelryAccessoriesFieldsSchema;
     default:
       return genericCategoryFieldsSchema;
   }

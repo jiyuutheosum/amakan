@@ -52,24 +52,86 @@ export const foodBakedGoodsFieldsSchema = z
   .superRefine(requireAddressWhenDelivery);
 export type FoodBakedGoodsFields = z.infer<typeof foodBakedGoodsFieldsSchema>;
 
-/**
- * The other 6 categories don't have dedicated field schemas yet (Phase 8) —
- * accept any JSON object rather than block order creation for them.
- */
+/** General field depth for the Phase 8 categories — lighter than the two beachhead schemas above. */
+export const tailoringApparelFieldsSchema = z
+  .object({
+    garmentType: z.string().min(2, 'Describe the garment (e.g. "barong tagalog").').max(100),
+    quantity: z.number().int().positive(),
+    measurements: z.string().max(1000).optional(),
+    fabricPreference: z.string().max(200).optional(),
+    ...fulfillmentFields,
+  })
+  .superRefine(requireAddressWhenDelivery);
+export type TailoringApparelFields = z.infer<typeof tailoringApparelFieldsSchema>;
+
+export const furnitureWoodworkingFieldsSchema = z
+  .object({
+    itemType: z.string().min(2, 'Describe the item (e.g. "dining table").').max(100),
+    dimensions: z.string().max(200).optional(),
+    materialPreference: z.string().max(200).optional(),
+    quantity: z.number().int().positive(),
+    ...fulfillmentFields,
+  })
+  .superRefine(requireAddressWhenDelivery);
+export type FurnitureWoodworkingFields = z.infer<typeof furnitureWoodworkingFieldsSchema>;
+
+export const signagePrintingFieldsSchema = z
+  .object({
+    itemType: z.string().min(2, 'Describe the item (e.g. "tarpaulin banner").').max(100),
+    dimensions: z.string().max(200).optional(),
+    quantity: z.number().int().positive(),
+    designProvided: z.boolean().optional(),
+    ...fulfillmentFields,
+  })
+  .superRefine(requireAddressWhenDelivery);
+export type SignagePrintingFields = z.infer<typeof signagePrintingFieldsSchema>;
+
+export const repairContractingFieldsSchema = z
+  .object({
+    serviceType: z.string().min(2, 'Describe the service (e.g. "aircon cleaning").').max(100),
+    itemOrLocation: z.string().max(200).optional(),
+    issueDescription: z.string().max(1000).optional(),
+    ...fulfillmentFields,
+  })
+  .superRefine(requireAddressWhenDelivery);
+export type RepairContractingFields = z.infer<typeof repairContractingFieldsSchema>;
+
+export const cateringEventsFieldsSchema = z
+  .object({
+    eventType: z.string().min(2, 'Describe the event (e.g. "birthday", "wedding reception").').max(100),
+    guestCount: z.number().int().positive().optional(),
+    menuNotes: z.string().max(1000).optional(),
+    ...fulfillmentFields,
+  })
+  .superRefine(requireAddressWhenDelivery);
+export type CateringEventsFields = z.infer<typeof cateringEventsFieldsSchema>;
+
+export const jewelryAccessoriesFieldsSchema = z
+  .object({
+    itemType: z.string().min(2, 'Describe the item (e.g. "engraved bracelet").').max(100),
+    quantity: z.number().int().positive(),
+    personalization: z.string().max(500).optional(),
+    materialPreference: z.string().max(200).optional(),
+    ...fulfillmentFields,
+  })
+  .superRefine(requireAddressWhenDelivery);
+export type JewelryAccessoriesFields = z.infer<typeof jewelryAccessoriesFieldsSchema>;
+
+/** Fallback only — every category has a dedicated schema above as of Phase 8. */
 export const genericCategoryFieldsSchema = z.record(z.string(), z.unknown());
 
 export const CATEGORY_FIELD_SCHEMAS: Record<Category, z.ZodTypeAny> = {
   CRAFTS_SOUVENIRS: craftsSouvenirsFieldsSchema,
   FOOD_BAKED_GOODS: foodBakedGoodsFieldsSchema,
-  TAILORING_APPAREL: genericCategoryFieldsSchema,
-  FURNITURE_WOODWORKING: genericCategoryFieldsSchema,
-  SIGNAGE_PRINTING: genericCategoryFieldsSchema,
-  REPAIR_CONTRACTING: genericCategoryFieldsSchema,
-  CATERING_EVENTS: genericCategoryFieldsSchema,
-  JEWELRY_ACCESSORIES: genericCategoryFieldsSchema,
+  TAILORING_APPAREL: tailoringApparelFieldsSchema,
+  FURNITURE_WOODWORKING: furnitureWoodworkingFieldsSchema,
+  SIGNAGE_PRINTING: signagePrintingFieldsSchema,
+  REPAIR_CONTRACTING: repairContractingFieldsSchema,
+  CATERING_EVENTS: cateringEventsFieldsSchema,
+  JEWELRY_ACCESSORIES: jewelryAccessoriesFieldsSchema,
 };
 
-/** Categories with full Phase 3 field-depth support (dedicated forms + validation). */
+/** Categories with full (Phase 3 beachhead) field depth vs. general (Phase 8) depth. */
 export const CATEGORIES_WITH_FULL_FIELDS: readonly Category[] = ['CRAFTS_SOUVENIRS', 'FOOD_BAKED_GOODS'];
 
 export function validateCategoryFields(category: Category, raw: unknown) {

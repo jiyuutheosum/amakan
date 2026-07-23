@@ -21,9 +21,20 @@ describe('OrderForm', () => {
     expect(screen.getByLabelText('Size')).toBeInTheDocument();
   });
 
-  it('shows the coming-soon fallback for categories without a dedicated form', () => {
-    render(<OrderForm category="TAILORING_APPAREL" onSubmit={vi.fn()} isSubmitting={false} />);
-    expect(screen.getByText(/coming soon/)).toBeInTheDocument();
+  it('renders general-depth fields for each of the 6 Phase 8 categories', () => {
+    const cases: Array<[Parameters<typeof OrderForm>[0]['category'], string]> = [
+      ['TAILORING_APPAREL', 'Garment type'],
+      ['FURNITURE_WOODWORKING', 'Dimensions'],
+      ['SIGNAGE_PRINTING', 'Customer is providing their own design/artwork'],
+      ['REPAIR_CONTRACTING', 'Service type'],
+      ['CATERING_EVENTS', 'Event type'],
+      ['JEWELRY_ACCESSORIES', 'Personalization'],
+    ];
+    for (const [category, expectedLabel] of cases) {
+      const { unmount } = render(<OrderForm category={category} onSubmit={vi.fn()} isSubmitting={false} />);
+      expect(screen.getByLabelText(expectedLabel)).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('blocks submit until required fields are valid', async () => {
