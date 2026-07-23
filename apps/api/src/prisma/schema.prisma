@@ -2,7 +2,8 @@
 // Phase 1: core Order data model (all 8 categories + shared fields).
 // Phase 2: staffInviteCode on Workspace, nullable User.name (set during
 // onboarding). OTP challenges and sessions live in Redis, not Postgres —
-// they're ephemeral. Payment ledger comes in Phase 4.
+// they're ephemeral. Phase 3: OrderPhoto (R2-backed) + OrderEditHistory.
+// Payment ledger comes in Phase 4.
 
 generator client {
   provider = "prisma-client-js"
@@ -72,14 +73,14 @@ enum WorkspaceRole {
 }
 
 model Workspace {
-  id              String   @id @default(cuid())
+  id              String        @id @default(cuid())
   name            String
   primaryCategory OrderCategory
   /// One regenerable code shared with staff to join (like a team invite
   /// link) — regenerating invalidates the old one. Not per-invite/single-use.
-  staffInviteCode String   @unique
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  staffInviteCode String        @unique
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   members WorkspaceMember[]
   orders  Order[]
@@ -88,16 +89,18 @@ model Workspace {
 }
 
 model User {
-  id   String  @id @default(cuid())
-  phone String @unique
+  id        String   @id @default(cuid())
+  phone     String   @unique
   /// Nullable: OTP verification creates the User before a display name is
   /// known. Set during onboarding (create-workspace or join-workspace).
   name      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships   WorkspaceMember[]
-  ordersCreated Order[]           @relation("OrderCreatedBy")
+  memberships         WorkspaceMember[]
+  ordersCreated       Order[]            @relation("OrderCreatedBy")
+  orderEdits          OrderEditHistory[]
+  orderPhotosUploaded OrderPhoto[]
 
   @@map("users")
 }
@@ -116,8 +119,8 @@ model WorkspaceMember {
 }
 
 model Order {
-  id          String        @id @default(cuid())
-  workspace   Workspace     @relation(fields: [workspaceId], references: [id])
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
   workspaceId String
 
   category OrderCategory
@@ -144,10 +147,55 @@ model Order {
   createdBy   User   @relation("OrderCreatedBy", fields: [createdById], references: [id])
   createdById String
 
+  photos      OrderPhoto[]
+  editHistory OrderEditHistory[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([workspaceId, stage])
   @@index([workspaceId, dueDate])
   @@map("orders")
+}
+
+/// A photo + optional free-text annotation attached to an order, stored in
+/// Cloudflare R2. `r2Key` is the object key; `url` is the public/CDN URL
+/// resolved at upload-confirm time.
+model OrderPhoto {
+  id         String  @id @default(cuid())
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String
+  r2Key      String
+  url        String
+  annotation String?
+
+  uploadedBy   User   @relation(fields: [uploadedById], references: [id])
+  uploadedById String
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@map("order_photos")
+}
+
+/// Append-only log of who changed what on an order and when — surfaced on
+/// the order detail view per the "every edit is logged" product principle.
+/// One row per changed field per mutation (not one row per mutation), so the
+/// detail view can render a clean per-field timeline.
+model OrderEditHistory {
+  id      String @id @default(cuid())
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String
+
+  actor   User   @relation(fields: [actorId], references: [id])
+  actorId String
+
+  field         String
+  previousValue String?
+  newValue      String?
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+  @@map("order_edit_history")
 }
