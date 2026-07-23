@@ -7,6 +7,7 @@
 // just enough to reconcile a checkout session against an order.
 // Phase 5: capacity settings on Workspace, BlockedDate (MANUAL model),
 // Order.estimatedHours (DURATION model).
+// Phase 7: Nudge (proactive alerts) + PushSubscription (Web Push).
 
 generator client {
   provider = "prisma-client-js"
@@ -101,6 +102,19 @@ enum CapacityModel {
   MANUAL
 }
 
+/// What Ama is flagging. Each maps to a specific scan in NudgesService.
+enum NudgeType {
+  DEADLINE_APPROACHING
+  OVERBOOKING_RISK
+  UNPAID_BALANCE
+}
+
+enum NudgeStatus {
+  UNREAD
+  READ
+  DISMISSED
+}
+
 model Workspace {
   id              String        @id @default(cuid())
   name            String
@@ -117,9 +131,11 @@ model Workspace {
   dailyCapacity      Int?
   dailyCapacityHours Decimal?      @db.Decimal(5, 2)
 
-  members      WorkspaceMember[]
-  orders       Order[]
-  blockedDates BlockedDate[]
+  members           WorkspaceMember[]
+  orders            Order[]
+  blockedDates      BlockedDate[]
+  nudges            Nudge[]
+  pushSubscriptions PushSubscription[]
 
   @@map("workspaces")
 }
@@ -137,6 +153,7 @@ model User {
   ordersCreated       Order[]            @relation("OrderCreatedBy")
   orderEdits          OrderEditHistory[]
   orderPhotosUploaded OrderPhoto[]
+  pushSubscriptions   PushSubscription[]
 
   @@map("users")
 }
@@ -190,6 +207,7 @@ model Order {
   photos      OrderPhoto[]
   editHistory OrderEditHistory[]
   payments    Payment[]
+  nudges      Nudge[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -274,4 +292,50 @@ model BlockedDate {
 
   @@unique([workspaceId, date])
   @@map("blocked_dates")
+}
+
+/// A proactive alert Ama surfaced. `orderId` scopes deadline/unpaid-balance
+/// nudges to one order; `date` scopes overbooking-risk nudges to one
+/// calendar day. Both are nullable since only one applies per type.
+/// Deliberately no dedup-key constraint here — NudgesService checks for an
+/// existing non-dismissed nudge before creating a new one instead, since
+/// "same order, same type" isn't unique (a resolved-then-recurring deadline
+/// nudge should be creatable again after the first is dismissed).
+model Nudge {
+  id          String      @id @default(cuid())
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  type        NudgeType
+  status      NudgeStatus @default(UNREAD)
+  message     String
+
+  order   Order?    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String?
+  date    DateTime? @db.Date
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workspaceId, status])
+  @@map("nudges")
+}
+
+/// A Web Push subscription for one device. `endpoint` is unique per
+/// browser+device registration (the browser rotates it if the user clears
+/// site data, so re-subscribing just creates a fresh row).
+model PushSubscription {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId])
+  @@map("push_subscriptions")
 }

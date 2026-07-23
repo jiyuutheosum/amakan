@@ -6,6 +6,8 @@ import {
   PAYMENT_STATUSES,
   PAYMENT_TYPES,
   PAYMENT_TRANSACTION_STATUSES,
+  NUDGE_TYPES,
+  NUDGE_STATUSES,
 } from './enums.js';
 
 describe('shared enums', () => {
@@ -28,5 +30,13 @@ describe('shared enums', () => {
 
   it('defines the Maya Checkout attempt lifecycle', () => {
     expect(PAYMENT_TRANSACTION_STATUSES).toEqual(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED']);
+  });
+
+  it('defines the three nudge types Ama scans for', () => {
+    expect(NUDGE_TYPES).toEqual(['DEADLINE_APPROACHING', 'OVERBOOKING_RISK', 'UNPAID_BALANCE']);
+  });
+
+  it('defines the nudge inbox lifecycle', () => {
+    expect(NUDGE_STATUSES).toEqual(['UNREAD', 'READ', 'DISMISSED']);
   });
 });

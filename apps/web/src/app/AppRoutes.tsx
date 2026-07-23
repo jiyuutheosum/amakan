@@ -4,6 +4,7 @@ import { OrderList } from '@/features/orders/components/OrderList/OrderList';
 import { OrderCreatePage } from '@/features/orders/OrderCreatePage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
 import { SchedulePage } from '@/features/schedule/SchedulePage';
+import { AmaChatPage } from '@/features/ama-chat/AmaChatPage';
 
 export function AppRoutes() {
   return (
@@ -14,6 +15,7 @@ export function AppRoutes() {
         <Route path="orders/new" element={<OrderCreatePage />} />
         <Route path="orders/:orderId" element={<OrderDetailPage />} />
         <Route path="schedule" element={<SchedulePage />} />
+        <Route path="ama" element={<AmaChatPage />} />
       </Route>
     </Routes>
   );

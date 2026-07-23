@@ -8,6 +8,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ScheduleModule } from './modules/schedule/schedule.module';
+import { AmaModule } from './modules/ama/ama.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ScheduleModule } from './modules/schedule/schedule.module';
     OrdersModule,
     PaymentsModule,
     ScheduleModule,
+    AmaModule,
   ],
 })
 export class AppModule {}

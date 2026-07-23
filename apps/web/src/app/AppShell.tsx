@@ -2,6 +2,7 @@ import { Link, Outlet } from 'react-router-dom';
 import { useSessionStore } from '@/features/auth/store';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { PendingChangesIndicator } from '@/features/orders/components/PendingChangesIndicator/PendingChangesIndicator';
+import { AmaNavBadge } from '@/features/ama-chat/components/AmaNavBadge';
 
 /** Persistent header (workspace name, logout) around every authenticated route. */
 export function AppShell() {
@@ -21,6 +22,13 @@ export function AppShell() {
           </Link>
           <Link to="/schedule" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
             Schedule
+          </Link>
+          <Link
+            to="/ama"
+            className="flex items-center gap-xs text-sm font-semibold text-ink-600 hover:text-terracotta-600"
+          >
+            Ama
+            <AmaNavBadge />
           </Link>
           <button
             type="button"

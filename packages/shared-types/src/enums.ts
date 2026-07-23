@@ -84,3 +84,12 @@ export type PaymentType = (typeof PAYMENT_TYPES)[number];
 export const PAYMENT_TRANSACTION_STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED'] as const;
 
 export type PaymentTransactionStatus = (typeof PAYMENT_TRANSACTION_STATUSES)[number];
+
+/** What Ama is flagging. Each maps to a specific scan in NudgesService. */
+export const NUDGE_TYPES = ['DEADLINE_APPROACHING', 'OVERBOOKING_RISK', 'UNPAID_BALANCE'] as const;
+
+export type NudgeType = (typeof NUDGE_TYPES)[number];
+
+export const NUDGE_STATUSES = ['UNREAD', 'READ', 'DISMISSED'] as const;
+
+export type NudgeStatus = (typeof NUDGE_STATUSES)[number];
