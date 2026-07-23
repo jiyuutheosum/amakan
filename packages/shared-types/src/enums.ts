@@ -71,3 +71,16 @@ export type CapacityModel = (typeof CAPACITY_MODELS)[number];
 export const WORKSPACE_ROLES = ['OWNER', 'STAFF'] as const;
 
 export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+
+/** What a Maya Checkout attempt is collecting. */
+export const PAYMENT_TYPES = ['DOWNPAYMENT', 'BALANCE'] as const;
+
+export type PaymentType = (typeof PAYMENT_TYPES)[number];
+
+/**
+ * Lifecycle of a single Maya Checkout attempt — distinct from the order-level
+ * PaymentStatus track. An order can have several attempts before one succeeds.
+ */
+export const PAYMENT_TRANSACTION_STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED'] as const;
+
+export type PaymentTransactionStatus = (typeof PAYMENT_TRANSACTION_STATUSES)[number];

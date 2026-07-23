@@ -9,5 +9,6 @@ import { StorageModule } from '../storage/storage.module';
   imports: [StorageModule],
   controllers: [OrdersController],
   providers: [OrdersService, PhotosService, EditHistoryService],
+  exports: [OrdersService],
 })
 export class OrdersModule {}

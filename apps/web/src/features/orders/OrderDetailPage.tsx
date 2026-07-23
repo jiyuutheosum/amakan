@@ -6,6 +6,7 @@ import { useDeleteOrder, useUpdatePayment, useUpdateProductionStatus, useUpdateS
 import { StatusBadges } from './components/StatusBadges';
 import { PaymentToggle } from './components/PaymentToggle/PaymentToggle';
 import { PhotoAnnotation } from './components/PhotoAnnotation/PhotoAnnotation';
+import { PaymentLink } from './components/PaymentLink/PaymentLink';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import { PAYMENT_LABELS, PRODUCTION_LABELS, STAGE_LABELS } from '@/shared/lib/order-status-labels';
 
@@ -127,6 +128,12 @@ export function OrderDetailPage() {
           ))}
         </select>
       </section>
+
+      <PaymentLink
+        orderId={order.id}
+        canRequestDownPayment={order.downPaymentPolicy === 'REQUIRED' && order.paymentStatus === 'UNPAID'}
+        canRequestBalance={order.paymentStatus !== 'FULLY_PAID'}
+      />
 
       <PhotoAnnotation orderId={order.id} photos={order.photos} />
 

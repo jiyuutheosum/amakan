@@ -3,7 +3,9 @@ import type {
   Category,
   DownPaymentPolicy,
   OrderStage,
+  PaymentLinkResponse,
   PaymentStatus,
+  PaymentType,
   ProductionStatus,
 } from '@amakan/shared-types';
 
@@ -136,4 +138,12 @@ export function createPhotoRecord(token: string, orderId: string, key: string, a
 
 export function deletePhoto(token: string, orderId: string, photoId: string) {
   return apiFetch<null>(`/orders/${orderId}/photos/${photoId}`, { method: 'DELETE', token });
+}
+
+export function createPaymentLink(token: string, orderId: string, type: PaymentType) {
+  return apiFetch<PaymentLinkResponse>(`/orders/${orderId}/payments/link`, {
+    method: 'POST',
+    token,
+    body: { type },
+  });
 }

@@ -3,7 +3,8 @@
 // Phase 2: staffInviteCode on Workspace, nullable User.name (set during
 // onboarding). OTP challenges and sessions live in Redis, not Postgres —
 // they're ephemeral. Phase 3: OrderPhoto (R2-backed) + OrderEditHistory.
-// Payment ledger comes in Phase 4.
+// Phase 4: Payment (Maya Checkout attempts) — not a general finance ledger,
+// just enough to reconcile a checkout session against an order.
 
 generator client {
   provider = "prisma-client-js"
@@ -70,6 +71,23 @@ enum DownPaymentPolicy {
 enum WorkspaceRole {
   OWNER
   STAFF
+}
+
+/// What a Maya Checkout attempt is collecting.
+enum PaymentType {
+  DOWNPAYMENT
+  BALANCE
+}
+
+/// Lifecycle of a single Maya Checkout attempt. Distinct from the order-level
+/// PaymentStatus track — an order can have several attempts (retries after a
+/// failure) before one succeeds.
+enum PaymentTransactionStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
 }
 
 model Workspace {
@@ -149,6 +167,7 @@ model Order {
 
   photos      OrderPhoto[]
   editHistory OrderEditHistory[]
+  payments    Payment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -156,6 +175,27 @@ model Order {
   @@index([workspaceId, stage])
   @@index([workspaceId, dueDate])
   @@map("orders")
+}
+
+/// One Maya Checkout attempt. Not a finance ledger — just enough state to
+/// reconcile a webhook notification against the order it's collecting for.
+model Payment {
+  id      String @id @default(cuid())
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String
+
+  type   PaymentType
+  amount Decimal                  @db.Decimal(10, 2)
+  status PaymentTransactionStatus @default(PENDING)
+
+  mayaCheckoutId String? @unique
+  checkoutUrl    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@map("payments")
 }
 
 /// A photo + optional free-text annotation attached to an order, stored in
