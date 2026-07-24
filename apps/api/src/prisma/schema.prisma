@@ -8,6 +8,9 @@
 // Phase 5: capacity settings on Workspace, BlockedDate (MANUAL model),
 // Order.estimatedHours (DURATION model).
 // Phase 7: Nudge (proactive alerts) + PushSubscription (Web Push).
+// Phase 9: tier/trialEndsAt + pushSendCount(ResetAt) on Workspace for
+// billing enforcement — no separate ledger tables, usage is derived
+// (member/photo counts) or a lazily-reset monthly counter.
 
 generator client {
   provider = "prisma-client-js"
@@ -115,6 +118,17 @@ enum NudgeStatus {
   DISMISSED
 }
 
+/// TRIAL = 14 days of full (PRO-level) access from workspace creation.
+/// Effective tier is computed, not just read, from `tier`+`trialEndsAt` —
+/// see BillingService.getEffectiveTier — so a lapsed trial silently behaves
+/// as FREE without needing a cron job to flip the stored value. PRO exists
+/// for a future paid-upgrade flow; nothing in this phase sells it.
+enum WorkspaceTier {
+  TRIAL
+  FREE
+  PRO
+}
+
 model Workspace {
   id              String        @id @default(cuid())
   name            String
@@ -130,6 +144,16 @@ model Workspace {
   capacityModel      CapacityModel @default(MANUAL)
   dailyCapacity      Int?
   dailyCapacityHours Decimal?      @db.Decimal(5, 2)
+
+  /// Billing. trialEndsAt is set once at creation (now + 14 days); tier
+  /// stays 'TRIAL' in storage even after it lapses — BillingService computes
+  /// the effective tier from the two together rather than a background job
+  /// rewriting this row. pushSendCount is a lazily-reset monthly counter
+  /// (see BillingService.tryConsumePushSend), not an audit log.
+  tier                 WorkspaceTier @default(TRIAL)
+  trialEndsAt          DateTime
+  pushSendCount        Int           @default(0)
+  pushSendCountResetAt DateTime?
 
   members           WorkspaceMember[]
   orders            Order[]

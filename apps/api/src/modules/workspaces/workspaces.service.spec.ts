@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { WorkspacesService } from './workspaces.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
+import { BillingService } from '../billing/billing.service';
 
 function uniqueConstraintError() {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
@@ -14,6 +15,7 @@ function uniqueConstraintError() {
 describe('WorkspacesService', () => {
   let prisma: any;
   let authService: any;
+  let billingService: any;
   let service: WorkspacesService;
 
   beforeEach(() => {
@@ -24,7 +26,8 @@ describe('WorkspacesService', () => {
       workspaceMember: { findFirst: jest.fn(), create: jest.fn() },
     };
     authService = { issueSession: jest.fn().mockResolvedValue({ accessToken: 't', user: {}, workspace: {} }) };
-    service = new WorkspacesService(prisma as PrismaService, authService as AuthService);
+    billingService = { assertSeatAvailable: jest.fn().mockResolvedValue(undefined) };
+    service = new WorkspacesService(prisma as PrismaService, authService as AuthService, billingService as BillingService);
   });
 
   describe('createWorkspace', () => {
@@ -42,6 +45,17 @@ describe('WorkspacesService', () => {
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(authService.issueSession).toHaveBeenCalledWith('user-1');
       expect(session.accessToken).toBe('t');
+    });
+
+    it('grants a 14-day trial starting now', async () => {
+      prisma.workspaceMember.findFirst.mockResolvedValue(null);
+      const before = Date.now();
+      await service.createWorkspace('user-1', dto);
+      const createArgs = prisma.workspace.create.mock.calls[0][0];
+      const trialEndsAt = createArgs.data.trialEndsAt as Date;
+      const expectedMs = 14 * 24 * 60 * 60 * 1000;
+      expect(trialEndsAt.getTime()).toBeGreaterThanOrEqual(before + expectedMs - 1000);
+      expect(trialEndsAt.getTime()).toBeLessThanOrEqual(Date.now() + expectedMs + 1000);
     });
 
     it('retries invite code generation on a unique constraint collision', async () => {
@@ -70,9 +84,18 @@ describe('WorkspacesService', () => {
       prisma.workspaceMember.findFirst.mockResolvedValue(null);
       prisma.workspace.findUnique.mockResolvedValue({ id: 'ws-1', staffInviteCode: 'ABCD1234' });
       const session = await service.joinWorkspace('user-2', dto);
+      expect(billingService.assertSeatAvailable).toHaveBeenCalledWith('ws-1');
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(authService.issueSession).toHaveBeenCalledWith('user-2');
       expect(session.accessToken).toBe('t');
+    });
+
+    it('rejects joining once the workspace is at its seat limit', async () => {
+      prisma.workspaceMember.findFirst.mockResolvedValue(null);
+      prisma.workspace.findUnique.mockResolvedValue({ id: 'ws-1', staffInviteCode: 'ABCD1234' });
+      billingService.assertSeatAvailable.mockRejectedValue(new ForbiddenException('Seat limit reached'));
+      await expect(service.joinWorkspace('user-2', dto)).rejects.toThrow(ForbiddenException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

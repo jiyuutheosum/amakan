@@ -30,6 +30,9 @@ export function AppShell() {
             Ama
             <AmaNavBadge />
           </Link>
+          <Link to="/billing" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+            Billing
+          </Link>
           <button
             type="button"
             onClick={() => logoutMutation.mutate()}

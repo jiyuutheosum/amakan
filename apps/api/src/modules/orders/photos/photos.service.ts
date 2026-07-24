@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { R2Service } from '../../storage/r2.service';
+import { BillingService } from '../../billing/billing.service';
 import { PresignPhotoDto } from '../dto/presign-photo.dto';
 import { CreatePhotoDto } from '../dto/create-photo.dto';
 
@@ -14,10 +15,12 @@ export class PhotosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly r2: R2Service,
+    private readonly billing: BillingService,
   ) {}
 
   async createUploadUrl(workspaceId: string, orderId: string, dto: PresignPhotoDto) {
     await this.assertOrderInWorkspace(workspaceId, orderId);
+    await this.billing.assertPhotoUploadAllowed(workspaceId);
     const key = `orders/${orderId}/${randomUUID()}-${sanitizeFileName(dto.fileName)}`;
     const uploadUrl = await this.r2.createUploadUrl(key, dto.contentType);
     return { uploadUrl, key };

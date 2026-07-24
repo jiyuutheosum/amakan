@@ -3,13 +3,12 @@
   "extends": "./base.json",
   "compilerOptions": {
     "module": "CommonJS",
-    "moduleResolution": "Node16",
+    "moduleResolution": "Node",
     "target": "ES2022",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "allowJs": true,
     "sourceMap": true,
-    "incremental": true,
-    "ignoreDeprecations": "6.0"
+    "incremental": true
   }
 }

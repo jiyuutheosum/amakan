@@ -1,8 +1,10 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthSession } from '@amakan/shared-types';
+import { TRIAL_DAYS } from '@amakan/shared-types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
+import { BillingService } from '../billing/billing.service';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
 import { JoinWorkspaceDto } from './dto/join-workspace.dto';
 import { UpdateCapacityDto } from './dto/update-capacity.dto';
@@ -10,6 +12,10 @@ import { UpdateCapacityDto } from './dto/update-capacity.dto';
 const INVITE_CODE_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const INVITE_CODE_LENGTH = 8;
 const INVITE_CODE_MAX_ATTEMPTS = 5;
+
+function trialEndDate(): Date {
+  return new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+}
 
 function generateInviteCode(): string {
   let code = '';
@@ -28,6 +34,7 @@ export class WorkspacesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authService: AuthService,
+    private readonly billing: BillingService,
   ) {}
 
   async createWorkspace(userId: string, dto: CreateWorkspaceDto): Promise<AuthSession> {
@@ -42,6 +49,7 @@ export class WorkspacesService {
               name: dto.name,
               primaryCategory: dto.primaryCategory,
               staffInviteCode: generateInviteCode(),
+              trialEndsAt: trialEndDate(),
               members: { create: { userId, role: 'OWNER' } },
             },
           }),
@@ -66,6 +74,7 @@ export class WorkspacesService {
     if (!workspace) {
       throw new NotFoundException('Invalid invite code.');
     }
+    await this.billing.assertSeatAvailable(workspace.id);
 
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: userId }, data: { name: dto.staffName } }),

@@ -1,11 +1,13 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PhotosService } from './photos.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { R2Service } from '../../storage/r2.service';
+import { BillingService } from '../../billing/billing.service';
 
 describe('PhotosService', () => {
   let prisma: any;
   let r2: jest.Mocked<Pick<R2Service, 'createUploadUrl' | 'publicUrl' | 'deleteObject'>>;
+  let billing: jest.Mocked<Pick<BillingService, 'assertPhotoUploadAllowed'>>;
   let service: PhotosService;
 
   beforeEach(() => {
@@ -18,7 +20,8 @@ describe('PhotosService', () => {
       publicUrl: jest.fn().mockReturnValue('https://cdn.example.com/orders/order-1/photo.jpg'),
       deleteObject: jest.fn(),
     };
-    service = new PhotosService(prisma as PrismaService, r2 as unknown as R2Service);
+    billing = { assertPhotoUploadAllowed: jest.fn().mockResolvedValue(undefined) };
+    service = new PhotosService(prisma as PrismaService, r2 as unknown as R2Service, billing as unknown as BillingService);
   });
 
   describe('createUploadUrl', () => {
@@ -29,12 +32,22 @@ describe('PhotosService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
+    it('rejects once the workspace is at its photo storage cap', async () => {
+      prisma.order.findFirst.mockResolvedValue({ id: 'order-1' });
+      billing.assertPhotoUploadAllowed.mockRejectedValue(new ForbiddenException('Photo storage limit reached'));
+      await expect(
+        service.createUploadUrl('ws-1', 'order-1', { contentType: 'image/jpeg', fileName: 'cake.jpg' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(r2.createUploadUrl).not.toHaveBeenCalled();
+    });
+
     it('returns a presigned URL with a sanitized, namespaced key', async () => {
       prisma.order.findFirst.mockResolvedValue({ id: 'order-1' });
       const result = await service.createUploadUrl('ws-1', 'order-1', {
         contentType: 'image/jpeg',
         fileName: 'my cake!!.jpg',
       });
+      expect(billing.assertPhotoUploadAllowed).toHaveBeenCalledWith('ws-1');
       expect(result.uploadUrl).toBe('https://r2.example.com/signed');
       expect(result.key).toMatch(/^orders\/order-1\/[a-f0-9-]+-my-cake--\.jpg$/);
     });

@@ -3,6 +3,7 @@ import type { NudgeStatus, NudgeType } from '@amakan/shared-types';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ScheduleService, parseDateKey, toDateKey } from '../../schedule/schedule.service';
 import { PushService, type PushSubscriptionKeys } from '../push/push.service';
+import { BillingService } from '../../billing/billing.service';
 
 const DEADLINE_WARNING_DAYS = 2;
 const OVERBOOKING_WINDOW_DAYS = 7;
@@ -35,6 +36,7 @@ export class NudgesService {
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
     private readonly push: PushService,
+    private readonly billing: BillingService,
   ) {}
 
   async scanAllWorkspaces(): Promise<void> {
@@ -171,6 +173,9 @@ export class NudgesService {
   }
 
   private async notifyWorkspace(workspaceId: string, message: string): Promise<void> {
+    const allowed = await this.billing.tryConsumePushSend(workspaceId);
+    if (!allowed) return; // over the tier's monthly push cap — the Nudge itself still exists for in-app viewing
+
     const subscriptions = await this.prisma.pushSubscription.findMany({ where: { workspaceId } });
     for (const subscription of subscriptions) {
       const result = await this.push.send(subscription, { title: 'Ama', body: message });

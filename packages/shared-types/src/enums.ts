@@ -93,3 +93,12 @@ export type NudgeType = (typeof NUDGE_TYPES)[number];
 export const NUDGE_STATUSES = ['UNREAD', 'READ', 'DISMISSED'] as const;
 
 export type NudgeStatus = (typeof NUDGE_STATUSES)[number];
+
+/**
+ * TRIAL = 14 days of full access from workspace creation, then a silent
+ * (no-action-required) downgrade to FREE. PRO exists for a future paid
+ * upgrade — nothing in Phase 9 sells it.
+ */
+export const WORKSPACE_TIERS = ['TRIAL', 'FREE', 'PRO'] as const;
+
+export type WorkspaceTier = (typeof WORKSPACE_TIERS)[number];

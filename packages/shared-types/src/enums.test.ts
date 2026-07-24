@@ -8,6 +8,7 @@ import {
   PAYMENT_TRANSACTION_STATUSES,
   NUDGE_TYPES,
   NUDGE_STATUSES,
+  WORKSPACE_TIERS,
 } from './enums.js';
 
 describe('shared enums', () => {
@@ -38,5 +39,9 @@ describe('shared enums', () => {
 
   it('defines the nudge inbox lifecycle', () => {
     expect(NUDGE_STATUSES).toEqual(['UNREAD', 'READ', 'DISMISSED']);
+  });
+
+  it('defines the three workspace billing tiers', () => {
+    expect(WORKSPACE_TIERS).toEqual(['TRIAL', 'FREE', 'PRO']);
   });
 });

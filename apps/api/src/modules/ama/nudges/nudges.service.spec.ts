@@ -3,11 +3,13 @@ import { NudgesService } from './nudges.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ScheduleService } from '../../schedule/schedule.service';
 import { PushService } from '../push/push.service';
+import { BillingService } from '../../billing/billing.service';
 
 describe('NudgesService', () => {
   let prisma: any;
   let schedule: jest.Mocked<Pick<ScheduleService, 'getMonth'>>;
   let push: jest.Mocked<Pick<PushService, 'send'>>;
+  let billing: jest.Mocked<Pick<BillingService, 'tryConsumePushSend'>>;
   let service: NudgesService;
 
   beforeEach(() => {
@@ -19,7 +21,13 @@ describe('NudgesService', () => {
     };
     schedule = { getMonth: jest.fn() };
     push = { send: jest.fn() };
-    service = new NudgesService(prisma as PrismaService, schedule as unknown as ScheduleService, push as unknown as PushService);
+    billing = { tryConsumePushSend: jest.fn().mockResolvedValue(true) };
+    service = new NudgesService(
+      prisma as PrismaService,
+      schedule as unknown as ScheduleService,
+      push as unknown as PushService,
+      billing as unknown as BillingService,
+    );
 
     // Default: schedule scan finds nothing to nudge unless a test overrides it.
     schedule.getMonth.mockResolvedValue({ capacityModel: 'MANUAL', dailyCapacity: null, dailyCapacityHours: null, days: [] });
@@ -148,6 +156,21 @@ describe('NudgesService', () => {
       expect(push.send).toHaveBeenCalledTimes(2);
       expect(prisma.pushSubscription.delete).toHaveBeenCalledWith({ where: { id: 'sub-2' } });
       expect(prisma.pushSubscription.delete).not.toHaveBeenCalledWith({ where: { id: 'sub-1' } });
+    });
+
+    it('still creates the nudge but skips delivery once the workspace is over its monthly push cap', async () => {
+      const dueDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      prisma.order.findMany.mockImplementation(({ where }: any) =>
+        Promise.resolve(where.dueDate && !where.paymentStatus ? [{ id: 'order-1', customerName: 'Ben', dueDate }] : []),
+      );
+      prisma.nudge.create.mockResolvedValue({ id: 'nudge-1', message: "Ben's order is due tomorrow." });
+      billing.tryConsumePushSend.mockResolvedValue(false);
+
+      await service.scanWorkspace('ws-1');
+
+      expect(prisma.nudge.create).toHaveBeenCalled();
+      expect(prisma.pushSubscription.findMany).not.toHaveBeenCalled();
+      expect(push.send).not.toHaveBeenCalled();
     });
   });
 

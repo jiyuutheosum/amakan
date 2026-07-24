@@ -8,10 +8,12 @@ import { NudgesProcessor, NUDGES_QUEUE } from './nudges/nudges.processor';
 import { NudgesSchedulerService } from './nudges/nudges-scheduler.service';
 import { PushService } from './push/push.service';
 import { ScheduleModule } from '../schedule/schedule.module';
+import { BillingModule } from '../billing/billing.module';
 
 @Module({
   imports: [
     ScheduleModule,
+    BillingModule,
     BullModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
