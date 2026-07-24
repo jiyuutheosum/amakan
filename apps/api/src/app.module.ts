@@ -10,6 +10,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { ScheduleModule } from './modules/schedule/schedule.module';
 import { AmaModule } from './modules/ama/ama.module';
 import { BillingModule } from './modules/billing/billing.module';
+import { StrategyModule } from './modules/strategy/strategy.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { BillingModule } from './modules/billing/billing.module';
     ScheduleModule,
     AmaModule,
     BillingModule,
+    StrategyModule,
   ],
 })
 export class AppModule {}

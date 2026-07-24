@@ -6,3 +6,4 @@ export * from './category-fields.js';
 export * from './payments.js';
 export * from './dates.js';
 export * from './billing.js';
+export * from './strategy.js';

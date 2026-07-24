@@ -33,6 +33,9 @@ export function AppShell() {
           <Link to="/billing" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
             Billing
           </Link>
+          <Link to="/strategy" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+            Strategy
+          </Link>
           <button
             type="button"
             onClick={() => logoutMutation.mutate()}
