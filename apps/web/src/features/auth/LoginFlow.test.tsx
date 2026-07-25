@@ -17,41 +17,42 @@ function renderWithClient() {
   );
 }
 
+let capturedCallback: ((response: { credential: string }) => void) | undefined;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  useSessionStore.getState().clearSession();
+  capturedCallback = undefined;
+  window.google = {
+    accounts: {
+      id: {
+        initialize: vi.fn(({ callback }) => {
+          capturedCallback = callback;
+        }),
+        prompt: vi.fn(),
+      },
+    },
+  };
+});
+
 describe('LoginFlow', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    useSessionStore.getState().clearSession();
-  });
-
-  it('moves to the OTP step after a successful phone submit', async () => {
-    vi.mocked(api.requestOtp).mockResolvedValue({ cooldownSeconds: 60 });
-    const user = userEvent.setup();
-    renderWithClient();
-
-    await user.type(screen.getByLabelText('Mobile number'), '09171234567');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-
-    expect(await screen.findByLabelText('Verification code')).toBeInTheDocument();
-    expect(api.requestOtp).toHaveBeenCalledWith('09171234567');
-  });
-
-  it('stores the session after a successful OTP verify', async () => {
-    vi.mocked(api.requestOtp).mockResolvedValue({ cooldownSeconds: 60 });
-    vi.mocked(api.verifyOtp).mockResolvedValue({
+  it('stores the session once Google returns a credential', async () => {
+    vi.mocked(api.verifyGoogleLogin).mockResolvedValue({
       accessToken: 'token-123',
-      user: { id: 'user-1', phone: '+639171234567', name: null },
+      user: { id: 'user-1', email: 'ana@example.com', name: 'Ana' },
       workspace: null,
     });
     const user = userEvent.setup();
     renderWithClient();
 
-    await user.type(screen.getByLabelText('Mobile number'), '09171234567');
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-    await user.type(await screen.findByLabelText('Verification code'), '123456');
-    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    await user.click(await screen.findByRole('button', { name: /sign in with google/i }));
+    expect(window.google?.accounts.id.prompt).toHaveBeenCalled();
+
+    capturedCallback?.({ credential: 'google-id-token' });
 
     await vi.waitFor(() => {
       expect(useSessionStore.getState().accessToken).toBe('token-123');
     });
+    expect(api.verifyGoogleLogin).toHaveBeenCalledWith('google-id-token');
   });
 });

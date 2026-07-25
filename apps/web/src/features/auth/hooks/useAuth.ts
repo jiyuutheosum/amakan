@@ -1,17 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { requestOtp, verifyOtp } from '../api';
+import { verifyGoogleLogin } from '../api';
 import { useSessionStore } from '../store';
 
-export function useRequestOtp() {
-  return useMutation({
-    mutationFn: (phone: string) => requestOtp(phone),
-  });
-}
-
-export function useVerifyOtp() {
+export function useVerifyGoogleLogin() {
   const setSession = useSessionStore((s) => s.setSession);
   return useMutation({
-    mutationFn: ({ phone, code }: { phone: string; code: string }) => verifyOtp(phone, code),
+    mutationFn: (idToken: string) => verifyGoogleLogin(idToken),
     onSuccess: (session) => setSession(session),
   });
 }

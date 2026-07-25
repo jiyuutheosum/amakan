@@ -102,7 +102,7 @@ export class ScheduleService {
             where: { workspaceId, date: { gte: monthStart, lt: monthEnd } },
           })
         : [];
-    const blockedSet = new Set(blockedDates.map((b) => toDateKey(b.date)));
+    const blockedSet = new Set(blockedDates.map((b: { date: Date }) => toDateKey(b.date)));
 
     const ordersByDay = new Map<string, OrderForCapacity[]>();
     for (const order of orders as OrderForCapacity[]) {

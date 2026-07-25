@@ -143,7 +143,7 @@ export function OrderDetailPage() {
         <ul className="flex flex-col gap-xs text-sm">
           {order.editHistory.map((entry) => (
             <li key={entry.id} className="text-ink-600">
-              <span className="font-semibold text-ink-800">{entry.actor.name ?? entry.actor.phone}</span> changed{' '}
+              <span className="font-semibold text-ink-800">{entry.actor.name ?? entry.actor.email}</span> changed{' '}
               {entry.field} from <span className="italic">{entry.previousValue ?? '—'}</span> to{' '}
               <span className="italic">{entry.newValue ?? '—'}</span>
               <span className="ml-xs text-ink-400">{formatDate(entry.createdAt)}</span>

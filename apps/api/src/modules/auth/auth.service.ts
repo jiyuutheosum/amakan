@@ -1,7 +1,8 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomInt, randomUUID } from 'node:crypto';
-import { normalizePhPhone } from '@amakan/shared-types';
+import { randomUUID } from 'node:crypto';
+import { OAuth2Client } from 'google-auth-library';
 import type {
   AuthSession,
   AuthTokenPayload,
@@ -13,77 +14,41 @@ import type {
 } from '@amakan/shared-types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
-import { SemaphoreService } from './otp/semaphore.service';
 
-const OTP_TTL_SECONDS = 5 * 60;
-const OTP_MAX_ATTEMPTS = 5;
-const OTP_RESEND_COOLDOWN_SECONDS = 60;
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
-
-function hashCode(code: string): string {
-  return createHash('sha256').update(code).digest('hex');
-}
 
 @Injectable()
 export class AuthService {
+  private readonly googleClient: OAuth2Client;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly jwt: JwtService,
-    private readonly semaphore: SemaphoreService,
-  ) {}
-
-  private assertValidPhone(phone: string): string {
-    const normalized = normalizePhPhone(phone);
-    if (!normalized) {
-      throw new BadRequestException('Enter a valid PH mobile number.');
-    }
-    return normalized;
+    private readonly config: ConfigService,
+  ) {
+    this.googleClient = new OAuth2Client(this.config.get<string>('GOOGLE_CLIENT_ID'));
   }
 
-  async requestOtp(rawPhone: string): Promise<{ cooldownSeconds: number }> {
-    const phone = this.assertValidPhone(rawPhone);
-
-    const onCooldown = await this.redis.get(this.cooldownKey(phone));
-    if (onCooldown) {
-      throw new HttpException('Please wait before requesting another code.', HttpStatus.TOO_MANY_REQUESTS);
+  /** Verifies a Google ID token, then finds or creates the matching User. */
+  async verifyGoogleToken(idToken: string): Promise<AuthSession> {
+    const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
+    let ticket;
+    try {
+      ticket = await this.googleClient.verifyIdToken({ idToken, audience: clientId });
+    } catch {
+      throw new UnauthorizedException('Invalid Google token.');
     }
 
-    const code = randomInt(100000, 1000000).toString();
-    await this.redis.set(this.codeKey(phone), hashCode(code), OTP_TTL_SECONDS);
-    await this.redis.del(this.attemptsKey(phone));
-    await this.redis.set(this.cooldownKey(phone), '1', OTP_RESEND_COOLDOWN_SECONDS);
-
-    await this.semaphore.sendOtp(phone, code);
-
-    return { cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS };
-  }
-
-  async verifyOtp(rawPhone: string, code: string): Promise<AuthSession> {
-    const phone = this.assertValidPhone(rawPhone);
-
-    const storedHash = await this.redis.get(this.codeKey(phone));
-    if (!storedHash) {
-      throw new BadRequestException('Code expired or was never requested. Request a new one.');
+    const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email) {
+      throw new UnauthorizedException('Google token is missing required claims.');
     }
-
-    const attempts = Number((await this.redis.get(this.attemptsKey(phone))) ?? '0');
-    if (attempts >= OTP_MAX_ATTEMPTS) {
-      throw new HttpException('Too many attempts. Request a new code.', HttpStatus.TOO_MANY_REQUESTS);
-    }
-
-    if (hashCode(code) !== storedHash) {
-      await this.redis.set(this.attemptsKey(phone), String(attempts + 1), OTP_TTL_SECONDS);
-      throw new UnauthorizedException('Incorrect code.');
-    }
-
-    await this.redis.del(this.codeKey(phone));
-    await this.redis.del(this.attemptsKey(phone));
 
     const user = await this.prisma.user.upsert({
-      where: { phone },
-      update: {},
-      create: { phone },
+      where: { googleId: payload.sub },
+      update: { email: payload.email },
+      create: { googleId: payload.sub, email: payload.email, name: payload.name ?? null },
     });
 
     return this.issueSession(user.id);
@@ -132,8 +97,8 @@ export class AuthService {
     return { user, membership };
   }
 
-  private toAuthUser(user: { id: string; phone: string; name: string | null }): AuthUser {
-    return { id: user.id, phone: user.phone, name: user.name };
+  private toAuthUser(user: { id: string; email: string; name: string | null }): AuthUser {
+    return { id: user.id, email: user.email, name: user.name };
   }
 
   private toAuthWorkspace(membership: {
@@ -160,15 +125,6 @@ export class AuthService {
     };
   }
 
-  private codeKey(phone: string) {
-    return `otp:code:${phone}`;
-  }
-  private attemptsKey(phone: string) {
-    return `otp:attempts:${phone}`;
-  }
-  private cooldownKey(phone: string) {
-    return `otp:cooldown:${phone}`;
-  }
   private sessionKey(userId: string) {
     return `session:${userId}`;
   }

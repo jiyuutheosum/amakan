@@ -1,37 +1,52 @@
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { staffOnboardingSchema, type StaffOnboardingValues } from '../types';
+import { NameConfirmField } from './NameConfirmField';
 
 interface StaffOnboardingFormProps {
   onSubmit: (values: StaffOnboardingValues) => void;
   isSubmitting: boolean;
   errorMessage?: string;
+  /** Name Google supplied at sign-in, if any — offered as a confirmable suggestion. */
+  suggestedName?: string | null;
 }
 
-export function StaffOnboardingForm({ onSubmit, isSubmitting, errorMessage }: StaffOnboardingFormProps) {
+export function StaffOnboardingForm({
+  onSubmit,
+  isSubmitting,
+  errorMessage,
+  suggestedName,
+}: StaffOnboardingFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<StaffOnboardingValues>({ resolver: zodResolver(staffOnboardingSchema) });
+  const [nameConfirmed, setNameConfirmed] = useState(false);
 
   return (
     <form className="flex flex-col gap-md" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="flex flex-col gap-xs">
-        <label htmlFor="staffName" className="text-sm font-semibold text-ink-800">
-          Your name
-        </label>
-        <input
-          id="staffName"
-          className="rounded-md border border-cream-400 bg-cream-50 px-md py-sm text-base text-ink-900 focus:border-terracotta-500 focus:outline-none focus:ring-2 focus:ring-terracotta-100"
-          {...register('staffName')}
-        />
-        {errors.staffName && (
-          <p role="alert" className="text-sm text-danger-700">
-            {errors.staffName.message}
-          </p>
+      <Controller
+        name="staffName"
+        control={control}
+        render={({ field }) => (
+          <NameConfirmField
+            id="staffName"
+            label="Your name"
+            roleLabel="You"
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            inputRef={field.ref}
+            suggestedName={suggestedName}
+            confirmed={nameConfirmed}
+            onConfirmedChange={setNameConfirmed}
+            errorMessage={errors.staffName?.message}
+          />
         )}
-      </div>
+      />
 
       <div className="flex flex-col gap-xs">
         <label htmlFor="inviteCode" className="text-sm font-semibold text-ink-800">

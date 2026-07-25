@@ -1,17 +1,10 @@
 import { apiFetch } from '@/shared/lib/api-client';
 import type { AuthSession, AuthUser, AuthWorkspace } from '@amakan/shared-types';
 
-export function requestOtp(phone: string) {
-  return apiFetch<{ cooldownSeconds: number }>('/auth/otp/request', {
+export function verifyGoogleLogin(idToken: string) {
+  return apiFetch<AuthSession>('/auth/google/verify', {
     method: 'POST',
-    body: { phone },
-  });
-}
-
-export function verifyOtp(phone: string, code: string) {
-  return apiFetch<AuthSession>('/auth/otp/verify', {
-    method: 'POST',
-    body: { phone, code },
+    body: { idToken },
   });
 }
 

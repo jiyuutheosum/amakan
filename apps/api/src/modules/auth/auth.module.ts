@@ -4,7 +4,6 @@ import { JwtModule } from '@nestjs/jwt';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { SemaphoreService } from './otp/semaphore.service';
 import { SessionGuard } from '../../common/guards/session.guard';
 
 @Module({
@@ -21,7 +20,6 @@ import { SessionGuard } from '../../common/guards/session.guard';
   controllers: [AuthController],
   providers: [
     AuthService,
-    SemaphoreService,
     {
       provide: APP_GUARD,
       useClass: SessionGuard,

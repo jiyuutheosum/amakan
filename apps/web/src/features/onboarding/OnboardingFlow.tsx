@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { OwnerOnboardingForm } from './components/OwnerOnboardingForm';
 import { StaffOnboardingForm } from './components/StaffOnboardingForm';
 import { useCreateWorkspace, useJoinWorkspace } from './hooks/useOnboarding';
+import { useSessionStore } from '@/features/auth/store';
 import { ApiError } from '@/shared/lib/api-client';
 
 type OnboardingPath = 'owner' | 'staff' | null;
@@ -14,6 +15,7 @@ export function OnboardingFlow() {
   const [path, setPath] = useState<OnboardingPath>(null);
   const createWorkspaceMutation = useCreateWorkspace();
   const joinWorkspaceMutation = useJoinWorkspace();
+  const suggestedName = useSessionStore((s) => s.user?.name);
 
   if (path === null) {
     return (
@@ -56,12 +58,14 @@ export function OnboardingFlow() {
           onSubmit={(values) => createWorkspaceMutation.mutate(values)}
           isSubmitting={createWorkspaceMutation.isPending}
           errorMessage={errorMessageFor(createWorkspaceMutation.error)}
+          suggestedName={suggestedName}
         />
       ) : (
         <StaffOnboardingForm
           onSubmit={(values) => joinWorkspaceMutation.mutate(values)}
           isSubmitting={joinWorkspaceMutation.isPending}
           errorMessage={errorMessageFor(joinWorkspaceMutation.error)}
+          suggestedName={suggestedName}
         />
       )}
     </div>

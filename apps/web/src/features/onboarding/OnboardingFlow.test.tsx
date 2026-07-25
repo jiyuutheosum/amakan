@@ -41,7 +41,7 @@ describe('OnboardingFlow', () => {
   it('stores the returned session after creating a workspace', async () => {
     vi.mocked(api.createWorkspace).mockResolvedValue({
       accessToken: 'token-after-onboarding',
-      user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
+      user: { id: 'user-1', email: 'ana@example.com', name: 'Ana' },
       workspace: {
         id: 'ws-1',
         name: 'Ana Crafts',

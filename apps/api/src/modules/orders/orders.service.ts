@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import type { InputJsonValue } from '@prisma/client/runtime/library';
 import { ZodError } from 'zod';
 import {
   validateCategoryFields,
@@ -55,7 +55,7 @@ export class OrdersService {
         downPaymentPolicy: dto.downPaymentPolicy,
         downPaymentAmount: dto.downPaymentAmount,
         estimatedHours: dto.estimatedHours,
-        categoryFields,
+        categoryFields: categoryFields as InputJsonValue,
       },
     });
   }
@@ -84,7 +84,7 @@ export class OrdersService {
     const existing = await this.findOrThrow(workspaceId, orderId);
     const category = (dto.category ?? existing.category) as Category;
 
-    let categoryFields: Prisma.InputJsonValue = existing.categoryFields as Prisma.InputJsonValue;
+    let categoryFields = existing.categoryFields as Record<string, unknown>;
     if (dto.categoryFields !== undefined) {
       categoryFields = this.validateFields(category, dto.categoryFields);
     } else if (dto.category && dto.category !== existing.category) {
@@ -102,7 +102,7 @@ export class OrdersService {
         dueDate: dto.dueDate === undefined ? undefined : dto.dueDate === null ? null : new Date(dto.dueDate),
         notes: dto.notes,
         estimatedHours: dto.estimatedHours,
-        categoryFields,
+        categoryFields: categoryFields as InputJsonValue,
       },
     });
     await this.editHistory.logChanges(orderId, actorId, before, this.snapshot(updated));

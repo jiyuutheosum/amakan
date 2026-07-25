@@ -22,7 +22,7 @@ describe('App', () => {
   it('shows onboarding once authenticated but without a workspace', () => {
     useSessionStore.getState().setSession({
       accessToken: 'token-123',
-      user: { id: 'user-1', phone: '+639171234567', name: null },
+      user: { id: 'user-1', email: 'ana@example.com', name: null },
       workspace: null,
     });
     render(<App />);
@@ -33,7 +33,7 @@ describe('App', () => {
     vi.mocked(ordersApi.listOrders).mockResolvedValue([]);
     useSessionStore.getState().setSession({
       accessToken: 'token-123',
-      user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
+      user: { id: 'user-1', email: 'ana@example.com', name: 'Ana' },
       workspace: {
         id: 'ws-1',
         name: 'Ana Crafts',

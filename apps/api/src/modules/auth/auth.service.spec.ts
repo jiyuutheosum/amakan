@@ -1,23 +1,27 @@
-import { BadRequestException, HttpException, UnauthorizedException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
 import { JwtService } from '@nestjs/jwt';
-import { SemaphoreService } from './otp/semaphore.service';
+import { ConfigService } from '@nestjs/config';
 
-function hashCode(code: string) {
-  return createHash('sha256').update(code).digest('hex');
-}
+const verifyIdToken = jest.fn();
+
+jest.mock('google-auth-library', () => ({
+  OAuth2Client: jest.fn().mockImplementation(() => ({
+    verifyIdToken,
+  })),
+}));
 
 describe('AuthService', () => {
   let prisma: any;
   let redis: any;
   let jwt: any;
-  let semaphore: any;
+  let config: any;
   let service: AuthService;
 
   beforeEach(() => {
+    verifyIdToken.mockReset();
     prisma = {
       user: { upsert: jest.fn(), findUniqueOrThrow: jest.fn() },
       workspaceMember: { findFirst: jest.fn() },
@@ -35,79 +39,53 @@ describe('AuthService', () => {
       }),
     };
     jwt = { sign: jest.fn().mockReturnValue('signed.jwt.token') };
-    semaphore = { sendOtp: jest.fn().mockResolvedValue(undefined) };
+    config = { get: jest.fn().mockReturnValue('test-client-id') };
 
     service = new AuthService(
       prisma as PrismaService,
       redis as RedisService,
       jwt as JwtService,
-      semaphore as SemaphoreService,
+      config as ConfigService,
     );
   });
 
-  describe('requestOtp', () => {
-    it('rejects an invalid phone', async () => {
-      await expect(service.requestOtp('not-a-phone')).rejects.toThrow(BadRequestException);
-      expect(semaphore.sendOtp).not.toHaveBeenCalled();
+  describe('verifyGoogleToken', () => {
+    it('rejects a token that fails Google verification', async () => {
+      verifyIdToken.mockRejectedValue(new Error('bad token'));
+      await expect(service.verifyGoogleToken('bad-token')).rejects.toThrow(UnauthorizedException);
+      expect(prisma.user.upsert).not.toHaveBeenCalled();
     });
 
-    it('normalizes the phone, stores a hashed code, and sends via Semaphore', async () => {
-      const result = await service.requestOtp('09171234567');
-      expect(result).toEqual({ cooldownSeconds: 60 });
-      expect(semaphore.sendOtp).toHaveBeenCalledWith('+639171234567', expect.stringMatching(/^\d{6}$/));
-      expect(redis.store.get('otp:code:+639171234567')).toBeDefined();
-      expect(redis.store.get('otp:cooldown:+639171234567')).toBe('1');
+    it('rejects a token missing required claims', async () => {
+      verifyIdToken.mockResolvedValue({ getPayload: () => ({ sub: 'google-1' }) });
+      await expect(service.verifyGoogleToken('token')).rejects.toThrow(UnauthorizedException);
     });
 
-    it('throws 429 while on cooldown', async () => {
-      redis.store.set('otp:cooldown:+639171234567', '1');
-      await expect(service.requestOtp('09171234567')).rejects.toThrow(HttpException);
-    });
-  });
-
-  describe('verifyOtp', () => {
-    const phone = '+639171234567';
-
-    it('throws if no code was requested', async () => {
-      await expect(service.verifyOtp('09171234567', '123456')).rejects.toThrow(BadRequestException);
-    });
-
-    it('increments attempts and throws Unauthorized on wrong code', async () => {
-      redis.store.set(`otp:code:${phone}`, hashCode('111111'));
-      await expect(service.verifyOtp('09171234567', '999999')).rejects.toThrow(UnauthorizedException);
-      expect(redis.store.get(`otp:attempts:${phone}`)).toBe('1');
-    });
-
-    it('throws 429 after too many failed attempts', async () => {
-      redis.store.set(`otp:code:${phone}`, hashCode('111111'));
-      redis.store.set(`otp:attempts:${phone}`, '5');
-      await expect(service.verifyOtp('09171234567', '999999')).rejects.toThrow(HttpException);
-    });
-
-    it('creates/finds the user and issues a session on correct code', async () => {
-      redis.store.set(`otp:code:${phone}`, hashCode('111111'));
-      prisma.user.upsert.mockResolvedValue({ id: 'user-1', phone, name: null });
-      prisma.user.findUniqueOrThrow.mockResolvedValue({ id: 'user-1', phone, name: null });
+    it('finds or creates the user by googleId and issues a session', async () => {
+      verifyIdToken.mockResolvedValue({
+        getPayload: () => ({ sub: 'google-1', email: 'ana@example.com', name: 'Ana' }),
+      });
+      prisma.user.upsert.mockResolvedValue({ id: 'user-1', email: 'ana@example.com', name: 'Ana' });
+      prisma.user.findUniqueOrThrow.mockResolvedValue({ id: 'user-1', email: 'ana@example.com', name: 'Ana' });
       prisma.workspaceMember.findFirst.mockResolvedValue(null);
 
-      const session = await service.verifyOtp('09171234567', '111111');
+      const session = await service.verifyGoogleToken('good-token');
 
       expect(prisma.user.upsert).toHaveBeenCalledWith({
-        where: { phone },
-        update: {},
-        create: { phone },
+        where: { googleId: 'google-1' },
+        update: { email: 'ana@example.com' },
+        create: { googleId: 'google-1', email: 'ana@example.com', name: 'Ana' },
       });
       expect(session.accessToken).toBe('signed.jwt.token');
-      expect(session.user).toEqual({ id: 'user-1', phone, name: null });
+      expect(session.user).toEqual({ id: 'user-1', email: 'ana@example.com', name: 'Ana' });
       expect(session.workspace).toBeNull();
-      expect(redis.store.has(`otp:code:${phone}`)).toBe(false);
       expect(redis.store.get('session:user-1')).toBeDefined();
     });
   });
 
   describe('issueSession', () => {
     it('includes workspace info when a membership exists', async () => {
-      prisma.user.findUniqueOrThrow.mockResolvedValue({ id: 'user-1', phone: '+639171234567', name: 'Ana' });
+      prisma.user.findUniqueOrThrow.mockResolvedValue({ id: 'user-1', email: 'ana@example.com', name: 'Ana' });
       prisma.workspaceMember.findFirst.mockResolvedValue({
         workspaceId: 'ws-1',
         role: 'OWNER',

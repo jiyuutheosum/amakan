@@ -10,7 +10,7 @@ export interface AuthTokenPayload {
 
 export interface AuthUser {
   id: string;
-  phone: string;
+  email: string;
   name: string | null;
 }
 

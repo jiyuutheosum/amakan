@@ -4,7 +4,7 @@ import type { AuthSession } from '@amakan/shared-types';
 
 const session: AuthSession = {
   accessToken: 'token-123',
-  user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
+  user: { id: 'user-1', email: 'ana@example.com', name: 'Ana' },
   workspace: {
     id: 'ws-1',
     name: 'Ana Crafts',

@@ -66,7 +66,7 @@ describe('CapacitySettings', () => {
   it('saves the chosen capacity settings and updates the session', async () => {
     vi.mocked(api.updateCapacitySettings).mockResolvedValue({
       accessToken: 'new-token',
-      user: { id: 'user-1', phone: '+639171234567', name: 'Ana' },
+      user: { id: 'user-1', email: 'ana@example.com', name: 'Ana' },
       workspace: {
         id: 'ws-1',
         name: 'Ana Crafts',

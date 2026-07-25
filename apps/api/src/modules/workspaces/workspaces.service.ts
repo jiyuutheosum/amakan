@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import type { AuthSession } from '@amakan/shared-types';
 import { TRIAL_DAYS } from '@amakan/shared-types';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -26,7 +26,7 @@ function generateInviteCode(): string {
 }
 
 function isUniqueConstraintViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+  return error instanceof PrismaClientKnownRequestError && (error as PrismaClientKnownRequestError).code === 'P2002';
 }
 
 @Injectable()

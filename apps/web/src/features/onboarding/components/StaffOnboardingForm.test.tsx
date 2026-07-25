@@ -31,4 +31,21 @@ describe('StaffOnboardingForm', () => {
       expect.anything(),
     );
   });
+
+  it('offers a suggested name from Google instead of a free-text input', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<StaffOnboardingForm onSubmit={onSubmit} isSubmitting={false} suggestedName="Ben" />);
+
+    expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: "Yes, that's me" }));
+    await user.type(screen.getByLabelText('Invite code'), 'ABCD1234');
+    await user.click(screen.getByRole('button', { name: 'Join workspace' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      { staffName: 'Ben', inviteCode: 'ABCD1234' },
+      expect.anything(),
+    );
+  });
 });

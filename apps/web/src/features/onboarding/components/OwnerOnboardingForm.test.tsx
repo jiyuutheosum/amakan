@@ -30,4 +30,40 @@ describe('OwnerOnboardingForm', () => {
       expect.anything(),
     );
   });
+
+  it('offers a suggested name from Google instead of a free-text input', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<OwnerOnboardingForm onSubmit={onSubmit} isSubmitting={false} suggestedName="Ana" />);
+
+    expect(screen.getByRole('button', { name: "Yes, that's me" })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: "Yes, that's me" }));
+    await user.type(screen.getByLabelText('Business name'), 'Ana Crafts');
+    await user.click(screen.getByRole('radio', { name: 'Crafts & Souvenirs' }));
+    await user.click(screen.getByRole('button', { name: 'Create workspace' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      { ownerName: 'Ana', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS' },
+      expect.anything(),
+    );
+  });
+
+  it('falls back to a text input when the suggested name is rejected', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<OwnerOnboardingForm onSubmit={onSubmit} isSubmitting={false} suggestedName="Ana" />);
+
+    await user.click(screen.getByRole('button', { name: 'No, use a different name' }));
+    await user.type(screen.getByLabelText('Your name'), 'Ana B.');
+    await user.type(screen.getByLabelText('Business name'), 'Ana Crafts');
+    await user.click(screen.getByRole('radio', { name: 'Crafts & Souvenirs' }));
+    await user.click(screen.getByRole('button', { name: 'Create workspace' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      { ownerName: 'Ana B.', name: 'Ana Crafts', primaryCategory: 'CRAFTS_SOUVENIRS' },
+      expect.anything(),
+    );
+  });
 });

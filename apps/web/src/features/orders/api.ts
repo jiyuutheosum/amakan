@@ -41,13 +41,13 @@ export interface OrderEditHistoryRecord {
   previousValue: string | null;
   newValue: string | null;
   createdAt: string;
-  actor: { id: string; name: string | null; phone: string };
+  actor: { id: string; name: string | null; email: string };
 }
 
 export interface OrderDetail extends OrderListItem {
   photos: OrderPhotoRecord[];
   editHistory: OrderEditHistoryRecord[];
-  createdBy: { id: string; name: string | null; phone: string };
+  createdBy: { id: string; name: string | null; email: string };
 }
 
 export interface CreateOrderPayload {

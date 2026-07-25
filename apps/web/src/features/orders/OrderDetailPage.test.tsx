@@ -28,7 +28,7 @@ const baseOrder: api.OrderDetail = {
   updatedAt: '2026-01-01T00:00:00.000Z',
   photos: [],
   editHistory: [],
-  createdBy: { id: 'user-1', name: 'Ana', phone: '+639171234567' },
+  createdBy: { id: 'user-1', name: 'Ana', email: 'ana@example.com' },
 };
 
 function renderDetail() {

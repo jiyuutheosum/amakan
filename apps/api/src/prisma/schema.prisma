@@ -1,8 +1,8 @@
 // Amakan — Prisma schema
 // Phase 1: core Order data model (all 8 categories + shared fields).
 // Phase 2: staffInviteCode on Workspace, nullable User.name (set during
-// onboarding). OTP challenges and sessions live in Redis, not Postgres —
-// they're ephemeral. Phase 3: OrderPhoto (R2-backed) + OrderEditHistory.
+// onboarding). Sessions live in Redis, not Postgres — they're ephemeral.
+// Phase 3: OrderPhoto (R2-backed) + OrderEditHistory.
 // Phase 4: Payment (Maya Checkout attempts) — not a general finance ledger,
 // just enough to reconcile a checkout session against an order.
 // Phase 5: capacity settings on Workspace, BlockedDate (MANUAL model),
@@ -165,10 +165,14 @@ model Workspace {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  phone     String   @unique
-  /// Nullable: OTP verification creates the User before a display name is
-  /// known. Set during onboarding (create-workspace or join-workspace).
+  id       String @id @default(cuid())
+  email    String @unique
+  /// Google's stable per-account subject id — the join key from ID-token
+  /// verification, kept separate from email since email can change on the
+  /// Google side but the account identity shouldn't.
+  googleId String @unique
+  /// Nullable: name comes from Google at sign-in but is confirmed (or
+  /// overridden) during onboarding (create-workspace or join-workspace).
   name      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
