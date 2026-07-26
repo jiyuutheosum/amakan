@@ -11,7 +11,13 @@ describe('App', () => {
     vi.resetAllMocks();
     useSessionStore.getState().clearSession();
     localStorage.clear();
+    window.history.pushState({}, '', '/orders');
+  });
+
+  it('shows the landing page at the root path', () => {
     window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(screen.getByRole('heading', { name: /never lose track of a negotiated order/i })).toBeInTheDocument();
   });
 
   it('shows the login flow when there is no session', () => {

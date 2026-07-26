@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         // Service worker only in built/preview output — avoids caching confusion in `vite dev`.
         devOptions: { enabled: false },
-        includeAssets: ['icon.svg'],
+        includeAssets: ['amalogo.png'],
         manifest: {
           name: 'Amakan',
           short_name: 'Amakan',
@@ -29,8 +29,8 @@ export default defineConfig(({ mode }) => {
           theme_color: '#C1623A',
           background_color: '#FAF6EF',
           display: 'standalone',
-          start_url: '/',
-          icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+          start_url: '/orders',
+          icons: [{ src: '/amalogo.png', sizes: '480x480', type: 'image/png', purpose: 'any' }],
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,ico}'],
