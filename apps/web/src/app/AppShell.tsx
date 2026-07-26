@@ -1,10 +1,16 @@
-import { Link, Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
+import { ClipboardList, Calendar, CreditCard, Lightbulb, LogOut } from 'lucide-react';
 import { useSessionStore } from '@/features/auth/store';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { PendingChangesIndicator } from '@/features/orders/components/PendingChangesIndicator/PendingChangesIndicator';
-import { AmaNavBadge } from '@/features/ama-chat/components/AmaNavBadge';
+import { AmaWidget } from '@/features/ama-chat/components/AmaWidget';
 
-/** Persistent header (workspace name, logout) around every authenticated route. */
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-xs text-sm font-semibold ${
+    isActive ? 'text-terracotta-700' : 'text-ink-600 hover:text-terracotta-600'
+  }`;
+
+/** Persistent header (workspace name, nav, logout) around every authenticated route. */
 export function AppShell() {
   const workspace = useSessionStore((s) => s.workspace);
   const logoutMutation = useLogout();
@@ -12,40 +18,39 @@ export function AppShell() {
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-cream-300 bg-cream-50 px-lg py-md">
-        <Link to="/orders" className="font-display text-lg font-semibold text-ink-900">
+        <NavLink to="/orders" className="font-display text-lg font-semibold text-ink-900">
           {workspace?.name ?? 'Amakan'}
-        </Link>
+        </NavLink>
         <nav className="flex items-center gap-md">
           <PendingChangesIndicator />
-          <Link to="/orders" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+          <NavLink to="/orders" className={navLinkClass}>
+            <ClipboardList className="h-4 w-4" />
             Orders
-          </Link>
-          <Link to="/schedule" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+          </NavLink>
+          <NavLink to="/schedule" className={navLinkClass}>
+            <Calendar className="h-4 w-4" />
             Schedule
-          </Link>
-          <Link
-            to="/ama"
-            className="flex items-center gap-xs text-sm font-semibold text-ink-600 hover:text-terracotta-600"
-          >
-            Ama
-            <AmaNavBadge />
-          </Link>
-          <Link to="/billing" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+          </NavLink>
+          <NavLink to="/billing" className={navLinkClass}>
+            <CreditCard className="h-4 w-4" />
             Billing
-          </Link>
-          <Link to="/strategy" className="text-sm font-semibold text-ink-600 hover:text-terracotta-600">
+          </NavLink>
+          <NavLink to="/strategy" className={navLinkClass}>
+            <Lightbulb className="h-4 w-4" />
             Strategy
-          </Link>
+          </NavLink>
           <button
             type="button"
             onClick={() => logoutMutation.mutate()}
-            className="text-sm font-semibold text-ink-600 hover:text-terracotta-600"
+            className="flex items-center gap-xs text-sm font-semibold text-ink-600 hover:text-terracotta-600"
           >
+            <LogOut className="h-4 w-4" />
             Log out
           </button>
         </nav>
       </header>
       <Outlet />
+      <AmaWidget />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AmaNavBadge } from './AmaNavBadge';
+import { AmaUnreadBadge } from './AmaUnreadBadge';
 import { useSessionStore } from '@/features/auth/store';
 import * as api from '../api';
 import type { NudgeRecord } from '../api';
@@ -25,12 +25,12 @@ function renderWithClient() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <AmaNavBadge />
+      <AmaUnreadBadge />
     </QueryClientProvider>,
   );
 }
 
-describe('AmaNavBadge', () => {
+describe('AmaUnreadBadge', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     useSessionStore.setState({ accessToken: 'token-123' });
